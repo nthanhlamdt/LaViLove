@@ -5,6 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, setAuthToken, setUnauthorizedHandler, type Me, type User } from './api';
 import { loadToken, saveToken } from './storage';
+import { unregisterPush } from './push';
 
 type Session = {
   ready: boolean; // đã đọc xong token đã lưu chưa
@@ -31,6 +32,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await unregisterPush(); // điện thoại này thôi nhận thông báo (cần làm trước khi bỏ token)
     await applyToken(null);
     setMe(null);
   }, [applyToken]);

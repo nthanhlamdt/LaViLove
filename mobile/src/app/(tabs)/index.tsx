@@ -1,4 +1,7 @@
-/** Trang chủ (bước 1.6): ảnh đôi, số ngày yêu, kỷ niệm sắp tới */
+/**
+ * Trang chủ: ảnh đôi, số ngày yêu, kỷ niệm sắp tới (bước 1.6),
+ * tâm trạng hôm nay, lời nhắn mới, thư hẹn giờ và hoạt động gần đây (giai đoạn 2).
+ */
 import { useCallback, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,8 +10,9 @@ import { Avatar, Button, Card, EmptyState } from '@/components/ui';
 import { Bong, Heart, May, Sparkle } from '@/components/Mascots';
 import { Icon, type IconName } from '@/components/Icon';
 import { useSession } from '@/lib/session';
-import type { UpcomingEvent } from '@/lib/api';
-import { formatDay } from '@/lib/format';
+import { api, type HomeFeed, type UpcomingEvent } from '@/lib/api';
+import { formatDay, timeAgo } from '@/lib/format';
+import { MOOD_BY_KEY } from '@/lib/moods';
 import { fonts, radius, type Palette } from '@/theme/colors';
 import { useStyles, useTheme } from '@/theme/theme';
 
@@ -24,13 +28,22 @@ export default function Home() {
   const { colors } = useTheme();
   const { me, refresh } = useSession();
   const [refreshing, setRefreshing] = useState(false);
+  const [feed, setFeed] = useState<HomeFeed | null>(null);
+
+  const loadFeed = useCallback(async () => {
+    try {
+      setFeed(await api<HomeFeed>('/couple/home'));
+    } catch {
+      // Mất mạng thì giữ dữ liệu cũ
+    }
+  }, []);
 
   // Mỗi lần quay lại trang chủ thì tải lại cho mới
-  useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
+  useFocusEffect(useCallback(() => { void refresh(); void loadFeed(); }, [refresh, loadFeed]));
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await refresh();
+    await Promise.all([refresh(), loadFeed()]);
     setRefreshing(false);
   };
 
@@ -82,6 +95,48 @@ export default function Home() {
           </View>
         </View>
 
+        {/* Hôm nay: tâm trạng, lời nhắn, thư */}
+        {feed ? (
+          <>
+            <Card style={s.moodCard} onPress={() => router.push('/mood')}>
+              {[
+                { name: 'Bạn', mood: feed.moods.mine, empty: 'Chạm để chọn tâm trạng' },
+                { name: partner?.displayName ?? 'Người ấy', mood: feed.moods.partner, empty: 'Chưa chia sẻ' },
+              ].map((x) => (
+                <View key={x.name} style={s.moodHalf}>
+                  <Text style={s.moodEmoji}>{x.mood ? MOOD_BY_KEY[x.mood.mood].emoji : '·'}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.moodName} numberOfLines={1}>{x.name}</Text>
+                    <Text style={s.moodText} numberOfLines={2}>
+                      {x.mood ? `${MOOD_BY_KEY[x.mood.mood].label}${x.mood.note ? ` · ${x.mood.note}` : ''}` : x.empty}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
+
+            {feed.messages.latest ? (
+              <Card style={s.messageCard} onPress={() => router.push('/messages')}>
+                <Text style={s.messageFrom}>💌 {partner?.displayName ?? 'Người ấy'} nhắn · {timeAgo(feed.messages.latest.createdAt)}</Text>
+                <Text style={s.messageText} numberOfLines={3}>{feed.messages.latest.text}</Text>
+                {feed.messages.unseenCount > 1 ? <Text style={s.moodText}>+{feed.messages.unseenCount - 1} lời nhắn khác</Text> : null}
+              </Card>
+            ) : null}
+
+            {feed.letters.waiting > 0 ? (
+              <Card style={s.eventRow} onPress={() => router.push('/letters')}>
+                <View style={[s.eventIcon, { backgroundColor: colors.lilac }]}>
+                  <Icon name={feed.letters.readyToOpen ? 'mail' : 'key'} color={colors.lavender} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.eventTitle}>{feed.letters.waiting} thư hẹn giờ đang chờ bạn</Text>
+                  <Text style={s.eventDate}>{feed.letters.readyToOpen ? `${feed.letters.readyToOpen} thư đã tới giờ mở! ✨` : 'Chưa tới ngày mở'}</Text>
+                </View>
+              </Card>
+            ) : null}
+          </>
+        ) : null}
+
         {/* Kỷ niệm sắp tới */}
         <View style={s.sectionRow}>
           <Text style={s.sectionTitle}>Sắp tới</Text>
@@ -113,6 +168,25 @@ export default function Home() {
             </Card>
           ))
         )}
+
+        {/* Hoạt động gần đây */}
+        {feed && feed.activities.length > 0 ? (
+          <>
+            <Text style={s.sectionTitle}>Hoạt động gần đây</Text>
+            <Card style={{ gap: 12 }}>
+              {feed.activities.map((a) => (
+                <View key={a.id} style={s.activityRow}>
+                  <View style={[s.activityDot, { backgroundColor: a.mine ? colors.blush : colors.lilac }]} />
+                  <Text style={s.activityText}>
+                    <Text style={{ fontFamily: fonts.bodyBlack }}>{a.mine ? 'Bạn' : partner?.displayName ?? 'Người ấy'}</Text>
+                    {' '}{a.mine ? a.summary.replace('của bạn', 'của người ấy').replace('gửi bạn', 'gửi người ấy') : a.summary}
+                  </Text>
+                  <Text style={s.activityTime}>{timeAgo(a.createdAt)}</Text>
+                </View>
+              ))}
+            </Card>
+          </>
+        ) : null}
 
         {/* Lối tắt */}
         <View style={s.quickRow}>
@@ -153,6 +227,18 @@ const makeStyles = (c: Palette) =>
     eventDate: { fontFamily: fonts.bodySemi, fontSize: 13, color: c.textMuted },
     pill: { backgroundColor: c.butter, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6, flexShrink: 0 },
     pillText: { fontFamily: fonts.bodyBlack, fontSize: 13, color: c.text },
+    moodCard: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
+    moodHalf: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    moodEmoji: { fontSize: 30, width: 36, textAlign: 'center', color: c.textMuted },
+    moodName: { fontFamily: fonts.bodyBlack, fontSize: 14, color: c.text },
+    moodText: { fontFamily: fonts.bodySemi, fontSize: 12, color: c.textMuted },
+    messageCard: { backgroundColor: c.blushSoft, gap: 6 },
+    messageFrom: { fontFamily: fonts.bodyBlack, fontSize: 13, color: c.primary },
+    messageText: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 23, color: c.text },
+    activityRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    activityDot: { width: 10, height: 10, borderRadius: 5 },
+    activityText: { flex: 1, fontFamily: fonts.body, fontSize: 14, color: c.text },
+    activityTime: { fontFamily: fonts.bodySemi, fontSize: 12, color: c.textMuted },
     quickRow: { flexDirection: 'row', gap: 12 },
     quick: { flex: 1, alignItems: 'flex-start', gap: 8 },
     quickText: { fontFamily: fonts.bodyBlack, fontSize: 15, color: c.text },

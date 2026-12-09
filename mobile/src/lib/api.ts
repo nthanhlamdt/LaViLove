@@ -124,3 +124,87 @@ export type Couple = {
 export type Me = { user: User; couple: Couple | null; partner: User | null };
 
 export type Anniversary = { id: string; title: string; date: string; repeatsYearly: boolean; createdBy: string };
+
+/* ---------- Câu hỏi mỗi ngày (giai đoạn 2) ---------- */
+
+export type DailyQuestion = {
+  id: string;
+  day: string; // YYYY-MM-DD theo giờ Việt Nam
+  question: { id: string; text: string; topic: string };
+  mine: { text: string; answeredAt: string } | null;
+  /** text chỉ có khi chính mình đã trả lời */
+  partner: { answered: boolean; text?: string; answeredAt?: string };
+  revealed: boolean;
+  canEdit: boolean;
+};
+
+export type DailyHistory = { items: DailyQuestion[]; nextBefore: string | null };
+
+/** Tên hiển thị của chủ đề câu hỏi */
+export const TOPIC_LABELS: Record<string, string> = {
+  'ky-niem': 'Kỷ niệm',
+  'tinh-yeu': 'Tình yêu',
+  'tuoi-tho': 'Tuổi thơ',
+  'uoc-mo': 'Ước mơ',
+  'tuong-lai': 'Tương lai',
+  'so-thich': 'Sở thích',
+  'ban-than': 'Bản thân',
+  'gia-dinh': 'Gia đình',
+  'vui-ve': 'Vui vẻ',
+  general: 'Câu hỏi',
+};
+
+/* ---------- Tâm trạng, lời nhắn, thư hẹn giờ, trang chủ (giai đoạn 2) ---------- */
+
+export type MoodKey = 'happy' | 'loved' | 'calm' | 'tired' | 'sad' | 'angry' | 'excited';
+
+export type Mood = {
+  id: string;
+  userId: string;
+  day: string;
+  mood: MoodKey;
+  note: string | null;
+  shared: boolean;
+  updatedAt: string;
+};
+
+export type MoodMonth = { month: string; mine: Mood[]; partner: Mood[] };
+
+export type MessageKind = 'love' | 'good_morning' | 'good_night';
+
+export type LoveMessage = {
+  id: string;
+  senderId: string;
+  kind: MessageKind;
+  text: string;
+  seenAt: string | null;
+  createdAt: string;
+};
+
+export type Letter = {
+  id: string;
+  authorId: string;
+  mine: boolean;
+  title: string | null;
+  opensAt: string;
+  openedAt: string | null;
+  createdAt: string;
+  locked: boolean;
+  body?: string; // chỉ có khi được phép đọc
+};
+
+export type Activity = {
+  id: string;
+  type: string;
+  summary: string;
+  actorId: string;
+  mine: boolean;
+  createdAt: string;
+};
+
+export type HomeFeed = {
+  moods: { mine: Mood | null; partner: Mood | null };
+  messages: { unseenCount: number; latest: LoveMessage | null };
+  letters: { waiting: number; readyToOpen: number };
+  activities: Activity[];
+};
