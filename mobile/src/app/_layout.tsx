@@ -89,6 +89,11 @@ function Navigator() {
           <Stack.Screen name="challenge-series" />
           <Stack.Screen name="points" />
           <Stack.Screen name="badges" />
+          <Stack.Screen name="media/[id]" />
+          <Stack.Screen name="memory" />
+          <Stack.Screen name="memory-edit" />
+          <Stack.Screen name="journal" />
+          <Stack.Screen name="places" />
           <Stack.Screen name="settings" />
         </Stack.Protected>
       </Stack>

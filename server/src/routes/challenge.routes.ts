@@ -266,6 +266,7 @@ challengeRoutes.post('/:id/submit', async (req, res) => {
   const media = await Media.create({
     coupleId: req.coupleId, uploadedBy: req.userId, kind: 'image', url: photo.url,
     cloudinaryPublicId: photo.publicId, width: photo.width, height: photo.height, origin: 'challenge', takenAt: new Date(),
+    inAlbum: false, // chỉ vào album chung khi được duyệt (bước 4.1)
   });
   const updated = await CoupleChallenge.findOneAndUpdate(
     { _id: cc._id, status: { $in: ['in_progress', 'rejected'] } },
@@ -311,6 +312,8 @@ challengeRoutes.post('/:id/review', async (req, res) => {
   let seriesBonus: number | null = null;
 
   if (approve) {
+    // Ảnh thử thách đã duyệt tự vào album chung (bước 4.1)
+    if (updated.proofMediaId) await Media.updateOne({ _id: updated.proofMediaId }, { $set: { inAlbum: true } });
     const challenge = await Challenge.findById(updated.challengeId);
     await logActivity({ coupleId: req.coupleId!, actorId: req.userId!, type: 'approved_challenge', refId: updated._id, summary: `đã duyệt thử thách "${challenge?.title ?? ''}" 💖` });
     reward = await awardPoints({ coupleId: req.coupleId!, userId: submitter, amount: challenge?.points ?? 20, reason: 'challenge', refId: updated._id });

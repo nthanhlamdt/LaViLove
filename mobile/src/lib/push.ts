@@ -79,6 +79,7 @@ function openFromNotification(response: Notifications.NotificationResponse | nul
   else if (screen === 'letters') router.push('/letters');
   else if (screen === 'challenges') router.navigate('/challenges');
   else if (screen === 'badges') router.push('/badges');
+  else if (screen === 'journal') router.push('/journal');
 }
 
 /** Gắn vào app khi đã ghép đôi: đăng ký thông báo và nghe sự kiện bấm vào thông báo */

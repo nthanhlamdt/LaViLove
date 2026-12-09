@@ -22,6 +22,9 @@ const mediaSchema = new Schema(
     caption: { type: String, maxlength: 300 },
     takenAt: Date,
     origin: { type: String, enum: ['album', 'challenge', 'memory', 'journal', 'avatar'], default: 'album' },
+    bytes: Number, // dung lượng file (video tối đa 100 MB)
+    // Có hiện trong album chung không: ảnh thử thách chỉ vào album khi đã được duyệt
+    inAlbum: { type: Boolean, default: true },
     likedBy: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     comments: { type: [commentSchema], default: [] },
   },

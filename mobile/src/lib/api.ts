@@ -207,6 +207,7 @@ export type HomeFeed = {
   messages: { unseenCount: number; latest: LoveMessage | null };
   letters: { waiting: number; readyToOpen: number };
   activities: Activity[];
+  onThisDay: OnThisDayItem[];
 };
 
 /* ---------- Thử thách & điểm (giai đoạn 3) ---------- */
@@ -286,4 +287,59 @@ export const POINT_REASONS: Record<string, string> = {
   garden: 'Vườn tình yêu',
   gift: 'Hộp quà',
   badge: 'Huy hiệu',
+};
+
+/* ---------- Kho kỷ niệm (giai đoạn 4) ---------- */
+
+export type MediaItem = {
+  id: string;
+  kind: 'image' | 'video';
+  url: string;
+  thumbUrl: string;
+  posterUrl: string | null;
+  width: number | null;
+  height: number | null;
+  durationSec: number | null;
+  caption: string | null;
+  takenAt: string;
+  origin: 'album' | 'challenge' | 'memory' | 'journal' | 'avatar';
+  uploadedBy: string;
+  mine: boolean;
+  likeCount: number;
+  likedByMe: boolean;
+  commentCount: number;
+  comments?: { id: string; userId: string; mine: boolean; text: string; createdAt: string }[];
+};
+
+export type Place = { name: string | null; lat: number | null; lng: number | null };
+
+export type MemoryItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  day: string;
+  createdBy: string;
+  mine: boolean;
+  media: MediaItem[];
+  place: Place | null;
+  createdAt: string;
+};
+
+export type OnThisDayItem = MemoryItem & { yearsAgo: number };
+
+export type TimelineItem =
+  | { type: 'memory'; at: string; memory: MemoryItem }
+  | { type: 'challenge'; at: string; challenge: { id: string; title: string; photo: MediaItem | null } }
+  | { type: 'letter'; at: string; letter: { id: string; title: string | null; fromMe: boolean } };
+
+export type JournalEntry = {
+  id: string;
+  title: string;
+  body: string;
+  truncated: boolean;
+  authorId: string;
+  mine: boolean;
+  media: MediaItem[];
+  createdAt: string;
+  updatedAt: string;
 };

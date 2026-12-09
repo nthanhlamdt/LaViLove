@@ -32,7 +32,22 @@
         {
           "color": "#FF6F9C"
         }
-      ]
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "LaViLove dùng vị trí để ghim nơi hai bạn đã đi cùng nhau."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "LaViLove cần thư viện ảnh để đăng ảnh và video kỷ niệm.",
+          "cameraPermission": "LaViLove cần máy ảnh để chụp ảnh kỷ niệm và ảnh thử thách.",
+          "microphonePermission": "LaViLove cần micro để quay video kỷ niệm."
+        }
+      ],
+      "expo-video"
     ],
     "scheme": "love",
     "experiments": {

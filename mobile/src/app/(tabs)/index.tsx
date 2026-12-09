@@ -169,6 +169,17 @@ export default function Home() {
           ))
         )}
 
+        {/* Ngày này năm xưa (bước 4.6) */}
+        {feed?.onThisDay.map((m) => (
+          <Card key={m.id} style={s.otd} onPress={() => router.push({ pathname: '/memory', params: { id: m.id } })}>
+            {m.media[0] ? <Image source={{ uri: m.media[0].thumbUrl }} style={s.otdPhoto} /> : <Text style={{ fontSize: 34 }}>🕰️</Text>}
+            <View style={{ flex: 1 }}>
+              <Text style={s.otdLabel}>Ngày này {m.yearsAgo} năm trước</Text>
+              <Text style={s.otdTitle} numberOfLines={2}>{m.title}</Text>
+            </View>
+          </Card>
+        ))}
+
         {/* Hoạt động gần đây */}
         {feed && feed.activities.length > 0 ? (
           <>
@@ -206,6 +217,10 @@ export default function Home() {
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
+    otd: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.surfaceSoft },
+    otdPhoto: { width: 64, height: 64, borderRadius: radius.sm },
+    otdLabel: { fontFamily: fonts.bodyBlack, fontSize: 12, color: c.lavender },
+    otdTitle: { fontFamily: fonts.bodyBlack, fontSize: 16, color: c.text },
     screen: { flex: 1, backgroundColor: c.background },
     content: { padding: 20, gap: 14, paddingBottom: 32 },
     topRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -13,6 +13,9 @@ import { moodRoutes } from './routes/mood.routes.js';
 import { messageRoutes } from './routes/message.routes.js';
 import { letterRoutes } from './routes/letter.routes.js';
 import { challengeRoutes } from './routes/challenge.routes.js';
+import { mediaRoutes } from './routes/media.routes.js';
+import { memoryRoutes } from './routes/memory.routes.js';
+import { journalRoutes } from './routes/journal.routes.js';
 
 export function createApp() {
   const app = express();
@@ -42,6 +45,9 @@ export function createApp() {
   app.use('/messages', messageRoutes);
   app.use('/letters', letterRoutes);
   app.use('/challenges', challengeRoutes);
+  app.use('/media', mediaRoutes);
+  app.use('/memories', memoryRoutes);
+  app.use('/journal', journalRoutes);
 
   app.use((_req, res) => res.status(404).json({ error: 'Không tìm thấy đường dẫn này' }));
   app.use(errorHandler);
