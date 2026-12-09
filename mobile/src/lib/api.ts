@@ -1,0 +1,126 @@
+/**
+ * Gọi máy chủ.
+ *
+ * Địa chỉ máy chủ:
+ * - Nếu có EXPO_PUBLIC_API_URL (trong mobile/.env.local) thì dùng nó, ví dụ link Render.
+ * - Nếu không, khi đang phát triển: tự lấy địa chỉ Wi-Fi của laptop (cái mà Expo Go đang
+ *   kết nối tới) rồi gọi cổng 4000. Điện thoại không dùng được "localhost" vì
+ *   với điện thoại, localhost là chính nó chứ không phải laptop.
+ */
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
+const SERVER_PORT = 4000;
+
+function resolveBaseUrl(): string {
+  const fromEnv = process.env.EXPO_PUBLIC_API_URL;
+  if (fromEnv) return fromEnv.replace(/\/$/, '');
+
+  if (Platform.OS === 'web') return `http://localhost:${SERVER_PORT}`;
+
+  // hostUri có dạng "192.168.1.5:8081" (máy chủ Expo đang chạy trên laptop)
+  const host = Constants.expoConfig?.hostUri?.split(':')[0];
+  if (host && !host.includes('exp.direct')) return `http://${host}:${SERVER_PORT}`;
+
+  // Chế độ tunnel: không biết địa chỉ laptop, cần đặt EXPO_PUBLIC_API_URL
+  return `http://localhost:${SERVER_PORT}`;
+}
+
+export const API_URL = resolveBaseUrl();
+
+/** Lỗi từ máy chủ, message là câu tiếng Việt hiện được cho người dùng */
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+  }
+}
+
+let authToken: string | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+export function setAuthToken(token: string | null) {
+  authToken = token;
+}
+
+/** Khi máy chủ báo hết phiên đăng nhập (401) thì gọi hàm này để đăng xuất */
+export function setUnauthorizedHandler(fn: (() => void) | null) {
+  onUnauthorized = fn;
+}
+
+export async function api<T>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: opts.method ?? (opts.body ? 'POST' : 'GET'),
+      headers: {
+        ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      },
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    throw new ApiError('Không kết nối được máy chủ. Kiểm tra mạng hoặc máy chủ đã bật chưa nhé.', 0);
+  }
+
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) {
+    if (res.status === 401 && authToken) onUnauthorized?.();
+    throw new ApiError(data.error ?? `Có lỗi xảy ra (${res.status})`, res.status);
+  }
+  return data as T;
+}
+
+export function errorMessage(err: unknown) {
+  return err instanceof Error ? err.message : 'Có lỗi xảy ra, thử lại nhé';
+}
+
+/* ---------- Kiểu dữ liệu máy chủ trả về ---------- */
+
+export type Health = {
+  ok: boolean;
+  database: 'connected' | 'connecting' | 'disconnected';
+  services: Record<string, string>;
+};
+
+export async function getHealth(): Promise<Health> {
+  const res = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(5000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as Health;
+}
+
+export type ThemePref = 'light' | 'dark' | 'system';
+
+export type User = {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  birthday: string | null;
+  interests: string[];
+  email?: string;
+  coupleId?: string | null;
+  settings?: { theme?: ThemePref; moodSharedByDefault?: boolean };
+};
+
+export type UpcomingEvent = {
+  kind: 'milestone' | 'anniversary_year' | 'birthday' | 'custom';
+  title: string;
+  date: string;
+  daysLeft: number;
+  refId?: string;
+};
+
+export type Couple = {
+  id: string;
+  startDate: string | null;
+  nickname: string | null;
+  coverPhotoUrl: string | null;
+  points: number;
+  level: number;
+  daysTogether: number | null;
+  upcoming: UpcomingEvent[];
+};
+
+export type Me = { user: User; couple: Couple | null; partner: User | null };
+
+export type Anniversary = { id: string; title: string; date: string; repeatsYearly: boolean; createdBy: string };

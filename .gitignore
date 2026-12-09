@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.expo/
+
+# File chứa khoá bí mật: KHÔNG BAO GIỜ đưa lên GitHub
+.env
+.env.local
+.env.*.local
+
+.DS_Store
+Thumbs.db
+*.log

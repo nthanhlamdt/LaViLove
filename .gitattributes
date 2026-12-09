@@ -1,0 +1,4 @@
+# Giữ ký tự xuống dòng thống nhất (LF) cho mọi file chữ
+* text=auto eol=lf
+*.png binary
+*.jpg binary
