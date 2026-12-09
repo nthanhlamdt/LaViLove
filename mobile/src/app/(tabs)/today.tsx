@@ -144,6 +144,22 @@ export default function Today() {
           </>
         ) : null}
 
+        <Text style={s.section}>Kết nối</Text>
+        <View style={s.connectRow}>
+          <Card style={s.connect} onPress={() => router.push('/mood')}>
+            <Icon name="smile" color={colors.primary} />
+            <Text style={s.connectText}>Tâm trạng</Text>
+          </Card>
+          <Card style={s.connect} onPress={() => router.push('/messages')}>
+            <Icon name="heart" color={colors.primary} />
+            <Text style={s.connectText}>Lời yêu thương</Text>
+          </Card>
+          <Card style={s.connect} onPress={() => router.push('/letters')}>
+            <Icon name="mail" color={colors.primary} />
+            <Text style={s.connectText}>Thư hẹn giờ</Text>
+          </Card>
+        </View>
+
         <Card onPress={() => router.push('/question-history')} style={s.linkRow}>
           <Icon name="clock" color={colors.lavender} />
           <Text style={s.linkText}>Lịch sử câu hỏi</Text>
@@ -166,6 +182,10 @@ const makeStyles = (c: Palette) =>
     nudge: { fontFamily: fonts.bodyBold, fontSize: 14, color: c.lavender },
     revealRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
     revealText: { fontFamily: fonts.display, fontSize: 20, color: c.primary },
-    linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 'auto' },
+    section: { fontFamily: fonts.display, fontSize: 22, color: c.text, marginTop: 4 },
+    connectRow: { flexDirection: 'row', gap: 10 },
+    connect: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 16, paddingHorizontal: 8 },
+    connectText: { fontFamily: fonts.bodyBlack, fontSize: 13, color: c.text, textAlign: 'center' },
+    linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     linkText: { flex: 1, fontFamily: fonts.bodyBlack, fontSize: 16, color: c.text },
   });

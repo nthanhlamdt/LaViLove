@@ -153,3 +153,58 @@ export const TOPIC_LABELS: Record<string, string> = {
   'vui-ve': 'Vui vẻ',
   general: 'Câu hỏi',
 };
+
+/* ---------- Tâm trạng, lời nhắn, thư hẹn giờ, trang chủ (giai đoạn 2) ---------- */
+
+export type MoodKey = 'happy' | 'loved' | 'calm' | 'tired' | 'sad' | 'angry' | 'excited';
+
+export type Mood = {
+  id: string;
+  userId: string;
+  day: string;
+  mood: MoodKey;
+  note: string | null;
+  shared: boolean;
+  updatedAt: string;
+};
+
+export type MoodMonth = { month: string; mine: Mood[]; partner: Mood[] };
+
+export type MessageKind = 'love' | 'good_morning' | 'good_night';
+
+export type LoveMessage = {
+  id: string;
+  senderId: string;
+  kind: MessageKind;
+  text: string;
+  seenAt: string | null;
+  createdAt: string;
+};
+
+export type Letter = {
+  id: string;
+  authorId: string;
+  mine: boolean;
+  title: string | null;
+  opensAt: string;
+  openedAt: string | null;
+  createdAt: string;
+  locked: boolean;
+  body?: string; // chỉ có khi được phép đọc
+};
+
+export type Activity = {
+  id: string;
+  type: string;
+  summary: string;
+  actorId: string;
+  mine: boolean;
+  createdAt: string;
+};
+
+export type HomeFeed = {
+  moods: { mine: Mood | null; partner: Mood | null };
+  messages: { unseenCount: number; latest: LoveMessage | null };
+  letters: { waiting: number; readyToOpen: number };
+  activities: Activity[];
+};

@@ -9,11 +9,11 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
-import { Activity, DailyQuestion, Question } from '../models/index.js';
+import { DailyQuestion, Question } from '../models/index.js';
 import { requireAuth, requireCouple } from '../middleware/auth.js';
 import { HttpError, parseBody } from '../utils/http.js';
 import { todayKey } from '../utils/day.js';
-import { sendPushToUser } from '../services/push.js';
+import { logActivity, notify } from '../services/activity.js';
 
 export const dailyRoutes = Router();
 dailyRoutes.use(requireAuth, requireCouple);
@@ -71,13 +71,6 @@ async function getOrCreateToday(coupleId: string) {
   }
 }
 
-/** Báo cho người kia, lỗi thông báo không làm hỏng việc trả lời */
-function notify(userId: string, title: string, body: string) {
-  sendPushToUser(userId, 'dailyQuestion', title, body, { screen: 'today' }).catch((e: Error) =>
-    console.warn('⚠️  Gửi thông báo lỗi:', e.message),
-  );
-}
-
 /** GET /daily/today */
 dailyRoutes.get('/today', async (req, res) => {
   const dq = await getOrCreateToday(req.coupleId!);
@@ -118,15 +111,16 @@ dailyRoutes.post('/today/answer', async (req, res) => {
   }
 
   if (!already) {
-    await Activity.create({
-      coupleId: req.coupleId,
-      actorId: req.userId,
+    await logActivity({
+      coupleId: req.coupleId!,
+      actorId: req.userId!,
       type: 'answered_question',
       refId: dq._id,
       summary: 'đã trả lời câu hỏi hôm nay',
     });
-    if (bothDone) notify(req.partnerId!, 'Câu hỏi hôm nay đã mở 💞', 'Cả hai đã trả lời. Vào xem câu trả lời của nhau nhé!');
-    else notify(req.partnerId!, 'Người ấy đã trả lời 💌', 'Trả lời câu hỏi hôm nay để xem người ấy nói gì nhé!');
+    const data = { screen: 'today' };
+    if (bothDone) notify(req.partnerId!, 'dailyQuestion', 'Câu hỏi hôm nay đã mở 💞', 'Cả hai đã trả lời. Vào xem câu trả lời của nhau nhé!', data);
+    else notify(req.partnerId!, 'dailyQuestion', 'Người ấy đã trả lời 💌', 'Trả lời câu hỏi hôm nay để xem người ấy nói gì nhé!', data);
   }
 
   const question = await Question.findById(dq.questionId);

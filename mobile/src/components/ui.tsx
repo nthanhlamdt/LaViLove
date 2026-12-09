@@ -43,7 +43,7 @@ export function Header({ title, right, onBack }: { title?: string; right?: React
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Quay lại"
-        onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/index')))}
+        onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))}
         style={s.iconBtn}
       >
         <Icon name="back" color={colors.text} />

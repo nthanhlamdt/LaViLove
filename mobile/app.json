@@ -26,7 +26,13 @@
       "expo-status-bar",
       "expo-font",
       "expo-splash-screen",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#FF6F9C"
+        }
+      ]
     ],
     "scheme": "love",
     "experiments": {

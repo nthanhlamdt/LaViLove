@@ -10,7 +10,7 @@ export default function Placeholder() {
         art={<May size={140} mood="sleepy" />}
         title="Thử thách đang được chuẩn bị"
         description="Thử thách nhỏ mỗi ngày, nộp ảnh để người ấy duyệt. Phần này sẽ có ở giai đoạn 3."
-        action={<Button title="Về trang chủ" variant="secondary" onPress={() => router.navigate('/(tabs)/index')} />}
+        action={<Button title="Về trang chủ" variant="secondary" onPress={() => router.navigate('/')} />}
       />
     </Screen>
   );

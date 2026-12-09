@@ -3,7 +3,10 @@
  */
 import { Router } from 'express';
 import { z } from 'zod';
-import { Anniversary, Couple } from '../models/index.js';
+import { Activity, Anniversary, Couple, Letter, Message, Mood } from '../models/index.js';
+import { todayKey } from '../utils/day.js';
+import { publicMood } from './mood.routes.js';
+import { publicMessage } from './message.routes.js';
 import { requireAuth, requireCouple } from '../middleware/auth.js';
 import { HttpError, parseBody } from '../utils/http.js';
 import { publicCouple } from '../utils/serialize.js';
@@ -72,4 +75,38 @@ coupleRoutes.delete('/anniversaries/:id', async (req, res) => {
   const a = await findOwnAnniversary(String(req.params.id), req.coupleId!, req.userId!);
   await a.deleteOne();
   res.json({ ok: true });
+});
+
+/**
+ * GET /couple/home: phần "sống" của trang chủ (giai đoạn 2):
+ * tâm trạng hôm nay, lời nhắn mới của người ấy, thư đang chờ, hoạt động gần đây.
+ */
+coupleRoutes.get('/home', async (req, res) => {
+  const day = todayKey();
+  const now = new Date();
+  const [myMood, partnerMood, unseen, letters, activities] = await Promise.all([
+    Mood.findOne({ userId: req.userId, day }),
+    Mood.findOne({ userId: req.partnerId, coupleId: req.coupleId, day, shared: true }),
+    Message.find({ coupleId: req.coupleId, senderId: req.partnerId, seenAt: null, kind: { $in: ['love', 'good_morning', 'good_night'] } })
+      .sort({ createdAt: -1 }),
+    Letter.find({ coupleId: req.coupleId, authorId: req.partnerId, openedAt: null }).select('opensAt'),
+    Activity.find({ coupleId: req.coupleId }).sort({ createdAt: -1 }).limit(10),
+  ]);
+
+  res.json({
+    moods: { mine: myMood ? publicMood(myMood) : null, partner: partnerMood ? publicMood(partnerMood) : null },
+    messages: { unseenCount: unseen.length, latest: unseen[0] ? publicMessage(unseen[0]) : null },
+    letters: {
+      waiting: letters.length,
+      readyToOpen: letters.filter((l) => l.opensAt <= now).length,
+    },
+    activities: activities.map((a) => ({
+      id: String(a._id),
+      type: a.type,
+      summary: a.summary ?? '',
+      actorId: String(a.actorId),
+      mine: String(a.actorId) === req.userId,
+      createdAt: a.get('createdAt') as Date,
+    })),
+  });
 });

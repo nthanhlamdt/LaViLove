@@ -3,7 +3,8 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 export type IconName =
   | 'home' | 'sun' | 'flag' | 'image' | 'gamepad' | 'back' | 'next' | 'plus' | 'camera'
-  | 'calendar' | 'settings' | 'logout' | 'share' | 'trash' | 'check' | 'key' | 'clock' | 'heart';
+  | 'calendar' | 'settings' | 'logout' | 'share' | 'trash' | 'check' | 'key' | 'clock' | 'heart'
+  | 'mail' | 'send' | 'smile';
 
 export function Icon({ name, size = 22, color = 'currentColor', strokeWidth = 2.3 }: {
   name: IconName; size?: number; color?: string; strokeWidth?: number;
@@ -69,6 +70,19 @@ export function Icon({ name, size = 22, color = 'currentColor', strokeWidth = 2.
         <>
           <Circle {...p} cx={12} cy={12} r={9} />
           <Path {...p} d="M12 7v5l3 2" />
+        </>
+      )}
+      {name === 'mail' && (
+        <>
+          <Rect {...p} x={3} y={5} width={18} height={14} rx={2} />
+          <Path {...p} d="M3 7l9 6 9-6" />
+        </>
+      )}
+      {name === 'send' && <Path {...p} d="M22 2L11 13M22 2l-7 20-4-9-9-4z" />}
+      {name === 'smile' && (
+        <>
+          <Circle {...p} cx={12} cy={12} r={9} />
+          <Path {...p} d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01" />
         </>
       )}
       {name === 'heart' && <Path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill={color} />}

@@ -6,6 +6,7 @@ import { useFonts } from 'expo-font';
 import { Baloo2_700Bold, Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2';
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { SessionProvider, useSession } from '@/lib/session';
+import { usePushNotifications } from '@/lib/push';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 
 // Giữ màn hình chờ cho tới khi tải xong font và thông tin đăng nhập
@@ -54,10 +55,13 @@ function Navigator() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
-  if (!ready) return null;
-
   const signedIn = Boolean(token && me);
   const paired = Boolean(me?.couple);
+
+  // Đã ghép đôi thì đăng ký thông báo đẩy (bước 2.6)
+  usePushNotifications(ready && signedIn && paired);
+
+  if (!ready) return null;
 
   return (
     <>
@@ -79,6 +83,9 @@ function Navigator() {
           <Stack.Screen name="couple-setup" />
           <Stack.Screen name="anniversaries" />
           <Stack.Screen name="question-history" />
+          <Stack.Screen name="mood" />
+          <Stack.Screen name="messages" />
+          <Stack.Screen name="letters" />
           <Stack.Screen name="settings" />
         </Stack.Protected>
       </Stack>
