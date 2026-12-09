@@ -1,6 +1,6 @@
 # LaViLove 💕
 
-App cặp đôi của Lâm (Đực) và Vi (Na). Tên ghép từ Lâm + Vi, đọc như "la vie" (cuộc sống).
+App cặp đôi của Lâm và Vi (Na). Tên ghép từ Lâm + Vi, đọc như "la vie" (cuộc sống).
 
 App dành cho hai người yêu nhau: câu hỏi mỗi ngày, thử thách cặp đôi, kho kỷ niệm, trò chơi và khu vườn tình yêu.
 
