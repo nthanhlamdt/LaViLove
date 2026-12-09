@@ -11,6 +11,8 @@ import { onThisDay } from './memory.routes.js';
 import { requireAuth, requireCouple } from '../middleware/auth.js';
 import { HttpError, parseBody } from '../utils/http.js';
 import { publicCouple } from '../utils/serialize.js';
+import { disconnectCouple } from '../services/couple.js';
+import { getBoard, streakView } from '../services/quests.js';
 
 export const coupleRoutes = Router();
 coupleRoutes.use(requireAuth, requireCouple);
@@ -85,7 +87,7 @@ coupleRoutes.delete('/anniversaries/:id', async (req, res) => {
 coupleRoutes.get('/home', async (req, res) => {
   const day = todayKey();
   const now = new Date();
-  const [myMood, partnerMood, unseen, letters, activities, memoriesToday] = await Promise.all([
+  const [myMood, partnerMood, unseen, letters, activities, memoriesToday, myBoard, partnerBoard, coupleDoc] = await Promise.all([
     Mood.findOne({ userId: req.userId, day }),
     Mood.findOne({ userId: req.partnerId, coupleId: req.coupleId, day, shared: true }),
     Message.find({ coupleId: req.coupleId, senderId: req.partnerId, seenAt: null, kind: { $in: ['love', 'good_morning', 'good_night'] } })
@@ -93,6 +95,9 @@ coupleRoutes.get('/home', async (req, res) => {
     Letter.find({ coupleId: req.coupleId, authorId: req.partnerId, openedAt: null }).select('opensAt'),
     Activity.find({ coupleId: req.coupleId }).sort({ createdAt: -1 }).limit(10),
     onThisDay(req.coupleId!, req.userId!),
+    getBoard(req.userId!, req.coupleId!),
+    getBoard(req.partnerId!, req.coupleId!),
+    Couple.findById(req.coupleId).select('streak'),
   ]);
 
   res.json({
@@ -104,6 +109,12 @@ coupleRoutes.get('/home', async (req, res) => {
     },
     // Ngày này năm xưa (bước 4.6)
     onThisDay: memoriesToday,
+    // Nhiệm vụ hôm nay và chuỗi đồng lòng (để nhắc ngay trên trang chủ)
+    quests: {
+      mine: { done: myBoard.quests.filter((q) => q.doneAt).length, total: myBoard.quests.length },
+      partner: { done: partnerBoard.quests.filter((q) => q.doneAt).length, total: partnerBoard.quests.length },
+      streak: streakView(coupleDoc?.streak),
+    },
     activities: activities.map((a) => ({
       id: String(a._id),
       type: a.type,
@@ -113,4 +124,14 @@ coupleRoutes.get('/home', async (req, res) => {
       createdAt: a.get('createdAt') as Date,
     })),
   });
+});
+
+/**
+ * POST /couple/disconnect: một người bấm là đủ (bước 9.4).
+ * Không gian bị khoá ngay; giữ dữ liệu 30 ngày, ghép lại bằng mã mới thì dữ liệu cũ trở lại.
+ */
+coupleRoutes.post('/disconnect', async (req, res) => {
+  const couple = await disconnectCouple(req.coupleId!, req.userId!);
+  if (!couple) throw new HttpError(409, 'Cặp đôi đã ngắt kết nối rồi');
+  res.json({ ok: true, deleteAfter: couple.deleteAfter });
 });

@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Body, Button, Card, EmptyState, ErrorText, Header, Screen } from '@/components/ui';
 import { PlacesMap } from '@/components/map/PlacesMap';
 import { May } from '@/components/Mascots';
-import { api, errorMessage, type MemoryItem } from '@/lib/api';
+import { api, errorMessage, type MediaItem, type MemoryItem } from '@/lib/api';
 import { formatDay } from '@/lib/format';
 import { fonts, radius, type Palette } from '@/theme/colors';
 import { useStyles } from '@/theme/theme';
@@ -13,19 +13,26 @@ import { useStyles } from '@/theme/theme';
 export default function Places() {
   const s = useStyles(makeStyles);
   const [places, setPlaces] = useState<MemoryItem[] | null>(null);
+  const [photos, setPhotos] = useState<MediaItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
     api<{ places: MemoryItem[] }>('/memories/places').then((r) => setPlaces(r.places)).catch((e) => setError(errorMessage(e)));
+    api<{ items: MediaItem[] }>('/media/map').then((r) => setPhotos(r.items)).catch(() => undefined);
   }, []));
 
   const openMemory = (id: string) => router.push({ pathname: '/memory', params: { id } });
+  const openPin = (pin: string) => {
+    const [type, id] = pin.split(':');
+    if (type === 'p') router.push({ pathname: '/media/[id]', params: { id } });
+    else openMemory(id);
+  };
 
   return (
     <Screen>
       <Header title="Nơi đã đi cùng nhau" />
       <ErrorText>{error}</ErrorText>
-      {!places ? <Body muted>Đang tải...</Body> : places.length === 0 ? (
+      {!places ? <Body muted>Đang tải...</Body> : places.length === 0 && photos.length === 0 ? (
         <EmptyState
           art={<May size={120} />}
           title="Chưa có ghim nào"
@@ -34,10 +41,13 @@ export default function Places() {
         />
       ) : (
         <>
-          <Text style={s.count}>{places.length} nơi đã đi 📍</Text>
+          <Text style={s.count}>{places.length} khoảnh khắc 📍 · {photos.length} ảnh có vị trí 📷</Text>
           <PlacesMap
-            pins={places.map((p) => ({ id: p.id, title: p.place?.name ?? p.title, subtitle: `${p.title} · ${formatDay(p.day)}`, lat: p.place!.lat!, lng: p.place!.lng! }))}
-            onPressPin={openMemory}
+            pins={[
+              ...places.map((p) => ({ id: `m:${p.id}`, title: p.place?.name ?? p.title, subtitle: `${p.title} · ${formatDay(p.day)}`, lat: p.place!.lat!, lng: p.place!.lng! })),
+              ...photos.filter((m) => m.place?.lat != null).map((m) => ({ id: `p:${m.id}`, title: m.place?.name ?? 'Ảnh', subtitle: `📷 ${formatDay(m.takenAt)}`, lat: m.place!.lat!, lng: m.place!.lng! })),
+            ]}
+            onPressPin={openPin}
           />
           {places.map((p) => (
             <Card key={p.id} onPress={() => openMemory(p.id)} style={s.row}>

@@ -7,6 +7,7 @@ import { Baloo2_700Bold, Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2'
 import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { SessionProvider, useSession } from '@/lib/session';
 import { usePushNotifications } from '@/lib/push';
+import { HugOverlay } from '@/components/HugOverlay';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 
 // Giữ màn hình chờ cho tới khi tải xong font và thông tin đăng nhập
@@ -34,7 +35,7 @@ export default function RootLayout() {
 function ThemedApp() {
   const { me } = useSession();
   return (
-    <ThemeProvider preference={me?.user.settings?.theme ?? 'system'}>
+    <ThemeProvider preference={me?.user.settings?.theme ?? 'system'} pack={me?.user.settings?.colorPack}>
       <Navigator />
     </ThemeProvider>
   );
@@ -71,6 +72,7 @@ function Navigator() {
           <Stack.Screen name="welcome" />
           <Stack.Screen name="register" />
           <Stack.Screen name="login" />
+          <Stack.Screen name="forgot" />
         </Stack.Protected>
 
         <Stack.Protected guard={signedIn && !paired}>
@@ -95,8 +97,13 @@ function Navigator() {
           <Stack.Screen name="journal" />
           <Stack.Screen name="places" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="game" />
+          <Stack.Screen name="plans" />
+          <Stack.Screen name="garden" />
+          <Stack.Screen name="ai" />
         </Stack.Protected>
       </Stack>
+      <HugOverlay token={token} enabled={signedIn && paired} />
     </>
   );
 }

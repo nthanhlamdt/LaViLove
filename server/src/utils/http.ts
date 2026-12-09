@@ -24,6 +24,11 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(err.status).json({ error: err.message });
     return;
   }
+  // Lỗi từ AI (hết lượt, quá tải...) đã có lời nhắn tiếng Việt
+  if (err?.name === 'AiError' || (err instanceof Error && err.constructor?.name === 'AiError')) {
+    res.status((err as { status?: number }).status ?? 502).json({ error: err.message });
+    return;
+  }
   if (err?.type === 'entity.parse.failed') {
     res.status(400).json({ error: 'Dữ liệu gửi lên không đúng định dạng JSON' });
     return;

@@ -9,6 +9,7 @@ import { requireAuth, requireCouple } from '../middleware/auth.js';
 import { HttpError, parseBody } from '../utils/http.js';
 import { todayKey } from '../utils/day.js';
 import { logActivity } from '../services/activity.js';
+import { trackQuest } from '../services/quests.js';
 
 export const moodRoutes = Router();
 moodRoutes.use(requireAuth, requireCouple);
@@ -57,6 +58,7 @@ moodRoutes.put('/today', async (req, res) => {
   if (shared && !existing?.shared) {
     await logActivity({ coupleId: req.coupleId!, actorId: req.userId!, type: 'set_mood', refId: mood._id, summary: 'đã chia sẻ tâm trạng hôm nay' });
   }
+  await trackQuest(req.userId!, req.coupleId!, 'set_mood');
   res.json({ mood: publicMood(mood) });
 });
 

@@ -5,13 +5,14 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import { z } from 'zod';
-import { Challenge, CoupleChallenge, Letter, Media, Memory } from '../models/index.js';
+import { Challenge, CoupleChallenge, Letter, Media, Memory, WishlistItem } from '../models/index.js';
 import { requireAuth, requireCouple } from '../middleware/auth.js';
 import { HttpError, parseBody } from '../utils/http.js';
 import { env } from '../config/env.js';
 import { todayKey } from '../utils/day.js';
-import { mediaInputSchema, publicMedia, verifyMediaInput } from '../utils/media.js';
+import { mediaFields, mediaInputSchema, publicMedia, verifyMediaInput } from '../utils/media.js';
 import { logActivity } from '../services/activity.js';
+import { trackQuest } from '../services/quests.js';
 
 export const memoryRoutes = Router();
 memoryRoutes.use(requireAuth, requireCouple);
@@ -60,7 +61,19 @@ const memorySchema = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày không hợp lệ').refine((d) => d <= todayKey(), 'Ngày không thể ở tương lai'),
   place: placeSchema.nullable().optional(),
   photos: z.array(mediaInputSchema).max(10, 'Tối đa 10 ảnh/video mỗi khoảnh khắc').optional(),
+  // Ảnh đã có sẵn trong album (ví dụ tạo khoảnh khắc từ gợi ý)
+  mediaIds: z.array(z.string().regex(/^[a-f0-9]{24}$/i)).max(10).optional(),
+  // Tạo từ một mục "muốn làm" đã làm xong (bước 6.2)
+  wishlistItemId: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
 });
+
+/** Chỉ nhận ảnh trong album của chính cặp đôi */
+async function albumMediaIds(ids: string[] | undefined, coupleId: string) {
+  if (!ids?.length) return [];
+  const found = await Media.find({ _id: { $in: ids }, coupleId, inAlbum: true }).select('_id');
+  if (found.length !== new Set(ids).size) throw new HttpError(400, 'Có ảnh không thuộc album của hai bạn');
+  return found.map((m) => m._id);
+}
 
 /** Chuyển địa điểm từ app sang dạng lưu trong database (GeoJSON là [kinh độ, vĩ độ]) */
 function toPlace(p: z.infer<typeof placeSchema> | null | undefined) {
@@ -76,10 +89,8 @@ async function createMedia(photos: z.infer<typeof mediaInputSchema>[] | undefine
   const ids: Types.ObjectId[] = [];
   for (const p of photos ?? []) {
     const f = await verifyMediaInput(p, coupleId);
-    const m = await Media.create({
-      coupleId, uploadedBy: userId, kind: f.kind, url: f.url, cloudinaryPublicId: f.publicId, width: f.width,
-      height: f.height, durationSec: f.durationSec, bytes: f.bytes, takenAt, origin: 'memory', inAlbum: true,
-    });
+    // Ảnh có ngày chụp thật (EXIF) thì giữ, không thì lấy ngày của khoảnh khắc
+    const m = await Media.create({ coupleId, uploadedBy: userId, ...mediaFields(f), takenAt: f.takenAt ?? takenAt, origin: 'memory', inAlbum: true });
     ids.push(m._id);
   }
   return ids;
@@ -89,12 +100,16 @@ async function createMedia(photos: z.infer<typeof mediaInputSchema>[] | undefine
 memoryRoutes.post('/', async (req, res) => {
   const body = parseBody(memorySchema, req);
   const date = dayToDate(body.day);
-  const mediaIds = await createMedia(body.photos, req.coupleId!, req.userId!, date);
+  const existing = await albumMediaIds(body.mediaIds, req.coupleId!);
+  if (existing.length + (body.photos?.length ?? 0) > 10) throw new HttpError(400, 'Tối đa 10 ảnh/video mỗi khoảnh khắc');
+  const mediaIds = [...existing, ...(await createMedia(body.photos, req.coupleId!, req.userId!, date))];
   const m = await Memory.create({
     coupleId: req.coupleId, createdBy: req.userId, title: body.title, description: body.description || undefined,
     date, mediaIds, place: toPlace(body.place),
   });
   await logActivity({ coupleId: req.coupleId!, actorId: req.userId!, type: 'added_memory', refId: m._id, summary: `đã thêm khoảnh khắc "${m.title}"` });
+  await trackQuest(req.userId!, req.coupleId!, 'add_memory');
+  if (body.wishlistItemId) await WishlistItem.updateOne({ _id: body.wishlistItemId, coupleId: req.coupleId }, { $set: { memoryId: m._id, doneAt: new Date() } });
   const [v] = await withMedia([m], req.userId!);
   res.status(201).json({ memory: v });
 });

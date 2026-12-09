@@ -51,8 +51,10 @@ export function ChallengeCard({ item, partnerName, onChange, onReviewed, compact
     try {
       const photo = await pickAndUploadPhoto({ purpose: 'couple', source, crop: false });
       if (!photo) return;
-      const r = await api<{ challenge: CoupleChallenge }>(`/challenges/${item.id}/submit`, { body: { photo } });
+      const r = await api<Partial<ReviewResult> & { challenge: CoupleChallenge }>(`/challenges/${item.id}/submit`, { body: { photo } });
       onChange(r.challenge);
+      // Thử thách chung: người nộp sau làm hoàn thành luôn, có thể kèm lên cấp / huy hiệu
+      if (r.level) onReviewed?.({ challenge: r.challenge, level: r.level, levelUp: r.levelUp ?? null, seriesBonus: null, newBadges: r.newBadges ?? [] });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -78,11 +80,17 @@ export function ChallengeCard({ item, partnerName, onChange, onReviewed, compact
   };
 
   const ratio = item.proof?.width && item.proof?.height ? item.proof.width / item.proof.height : 4 / 3;
+  const together = item.kind === 'together';
+  const kindLabel = together ? '🧩 Cùng làm' : item.kind === 'personal' ? (item.mine ? '🙋 Của bạn' : `💝 Của ${partnerName}`) : null;
+  const parts = item.parts;
 
   return (
     <Card style={[s.card, item.status === 'completed' && { borderColor: colors.mint }]}>
       <View style={s.topRow}>
-        <CategoryChip category={item.challenge.category} />
+        <View style={{ flexDirection: 'row', gap: 6, flexShrink: 1, flexWrap: 'wrap' }}>
+          <CategoryChip category={item.challenge.category} />
+          {kindLabel ? <View style={[s.chip, { backgroundColor: together ? colors.butter : colors.blushSoft }]}><Text style={[s.chipText, { color: colors.text }]}>{kindLabel}</Text></View> : null}
+        </View>
         <View style={[s.status, { backgroundColor: colors[status.tone] }]}>
           <Text style={s.statusText}>{status.label}</Text>
         </View>
@@ -91,7 +99,21 @@ export function ChallengeCard({ item, partnerName, onChange, onReviewed, compact
       {!compact || item.status !== 'completed' ? <Text style={s.desc}>{item.challenge.description}</Text> : null}
       <Text style={s.points}>+{item.challenge.points} điểm</Text>
 
-      {item.proof ? (
+      {together && parts ? (
+        <>
+          <View style={s.partsRow}>
+            <PartBox label="Phần của bạn" done={!!parts.mine} photo={parts.mine?.photo?.url ?? null} />
+            <PartBox label={`Phần của ${partnerName}`} done={parts.partnerDone} photo={parts.partner?.photo?.url ?? null} hidden={parts.partnerDone && !parts.partner} />
+          </View>
+          {item.status === 'in_progress' ? (
+            <Text style={s.waiting}>
+              {parts.mine && !parts.partnerDone ? `Bạn xong rồi! Chờ ${partnerName} làm phần của mình 💭` : !parts.mine && parts.partnerDone ? `${partnerName} đã xong, chỉ còn bạn thôi! 💪` : 'Cả hai đều phải nộp ảnh phần của mình mới hoàn thành'}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+
+      {!together && item.proof ? (
         <Image source={{ uri: item.proof.url }} style={[s.photo, { aspectRatio: Math.min(Math.max(ratio, 0.6), 1.8) }]} accessibilityLabel={`Ảnh hoàn thành: ${item.challenge.title}`} />
       ) : null}
 
@@ -114,7 +136,14 @@ export function ChallengeCard({ item, partnerName, onChange, onReviewed, compact
           <Button title="🖼️ Chọn ảnh" variant="lavender" style={{ flex: 1 }} loading={busy === 'library'} disabled={!!busy} onPress={() => submit('library')} />
         </View>
       ) : null}
-      {item.canSubmit ? <Text style={s.hint}>{item.status === 'rejected' ? 'Nộp lại ảnh mới nhé' : 'Nộp ảnh hoàn thành để người ấy duyệt'}</Text> : null}
+      {item.canSubmit ? (
+        <Text style={s.hint}>
+          {together ? (parts?.mine ? 'Muốn đổi ảnh? Nộp lại để thay ảnh của bạn' : 'Nộp ảnh phần của bạn') : item.status === 'rejected' ? 'Nộp lại ảnh mới nhé' : `Nộp ảnh hoàn thành để ${partnerName} duyệt`}
+        </Text>
+      ) : null}
+      {item.kind === 'personal' && !item.mine && item.status === 'in_progress' ? (
+        <Text style={s.hint}>{partnerName} đang làm thử thách này. Khi nộp ảnh, bạn sẽ là người duyệt.</Text>
+      ) : null}
 
       {item.canReview ? (
         rejecting ? (
@@ -136,8 +165,30 @@ export function ChallengeCard({ item, partnerName, onChange, onReviewed, compact
   );
 }
 
+/** Một ô "phần của ai" trong thử thách chung */
+function PartBox({ label, done, photo, hidden }: { label: string; done: boolean; photo: string | null; hidden?: boolean }) {
+  const s = useStyles(makeStyles);
+  return (
+    <View style={s.part}>
+      {photo ? <Image source={{ uri: photo }} style={s.partPhoto} /> : (
+        <View style={[s.partPhoto, s.partEmpty]}>
+          <Text style={{ fontSize: 26 }}>{done ? (hidden ? '🔒' : '✅') : '⏳'}</Text>
+          {hidden ? <Text style={s.partHint}>Nộp phần của bạn để xem</Text> : null}
+        </View>
+      )}
+      <Text style={s.partLabel} numberOfLines={1}>{done ? '✅ ' : ''}{label}</Text>
+    </View>
+  );
+}
+
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
+    partsRow: { flexDirection: 'row', gap: 10 },
+    part: { flex: 1, gap: 6 },
+    partPhoto: { width: '100%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: c.surfaceSoft },
+    partEmpty: { alignItems: 'center', justifyContent: 'center', gap: 4, padding: 8, borderWidth: 2, borderStyle: 'dashed', borderColor: c.lilac },
+    partHint: { fontFamily: fonts.bodyBold, fontSize: 11, color: c.textMuted, textAlign: 'center' },
+    partLabel: { fontFamily: fonts.bodyBlack, fontSize: 12, color: c.text, textAlign: 'center' },
     card: { borderWidth: 2, borderColor: c.border, gap: 10 },
     topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     chip: { backgroundColor: c.lilac, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 4 },

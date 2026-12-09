@@ -4,12 +4,84 @@
  * Sửa file này rồi chạy `npm run seed` (hoặc khởi động lại máy chủ). Tiêu đề là "khoá": đổi tiêu đề sẽ tạo thử thách mới.
  */
 export type ChallengeCategory = 'care' | 'understanding' | 'creative' | 'date' | 'photo' | 'cooking' | 'explore';
-export type SeedChallenge = { title: string; description: string; category: ChallengeCategory; points: number };
+export type ChallengeMode = 'together' | 'solo' | 'any';
+export type SeedChallenge = { title: string; description: string; category: ChallengeCategory; points: number; mode?: ChallengeMode };
 
-const C = (category: ChallengeCategory, points: number, list: [string, string][]): SeedChallenge[] =>
-  list.map(([title, description]) => ({ title, description, category, points }));
+const C = (category: ChallengeCategory, points: number, list: [string, string][], mode: ChallengeMode = 'any'): SeedChallenge[] =>
+  list.map(([title, description]) => ({ title, description, category, points, mode }));
+
+/**
+ * Thử thách CHUNG: hai người cùng làm, MỖI NGƯỜI nộp một ảnh phần của mình.
+ * Chỉ hoàn thành khi cả hai đã nộp, nên không ai "làm hộ" được.
+ */
+const togetherChallenges: SeedChallenge[] = [
+  ...C('photo', 30, [
+    ['Ảnh gương đôi', 'Mỗi người chụp một tấm selfie qua gương ở cùng một nơi, cùng tạo một dáng giống nhau.'],
+    ['Hai góc nhìn', 'Đi cùng nhau tới một chỗ, mỗi người chụp đúng một thứ người kia không để ý.'],
+    ['Màu của ngày hôm nay', 'Cùng chọn một màu lúc sáng. Mỗi người chụp một đồ vật có màu đó trong ngày.'],
+    ['Bầu trời của nhau', 'Cùng chụp bầu trời ở chỗ mình đang đứng vào đúng 6 giờ chiều.'],
+  ], 'together'),
+  ...C('cooking', 35, [
+    ['Bếp hai người', 'Cùng nấu một món: một người lo nguyên liệu, một người đứng bếp. Mỗi người chụp phần việc của mình.'],
+    ['Đổi vai pha chế', 'Mỗi người pha một ly đồ uống theo khẩu vị của người kia. Chụp ly mình pha.'],
+  ], 'together'),
+  ...C('understanding', 30, [
+    ['Ba điều chưa kể', 'Mỗi người viết ra 3 điều chưa từng kể cho người kia, rồi đọc cho nhau nghe. Chụp tờ giấy của mình.'],
+    ['Bản đồ ước mơ', 'Mỗi người vẽ 3 nơi muốn cùng đến trong 5 năm tới. Chụp bản vẽ của mình rồi so với nhau.'],
+    ['Thư tay mười dòng', 'Mỗi người viết cho người kia một lá thư tay đúng 10 dòng. Chụp phong bì (giữ bí mật nội dung).'],
+    ['Câu hỏi đảo vai', 'Mỗi người trả lời câu "Nếu là người ấy, mình sẽ muốn được yêu thế nào?". Chụp câu trả lời viết tay.'],
+  ], 'together'),
+  ...C('creative', 35, [
+    ['Nửa trái tim', 'Mỗi người vẽ một nửa trái tim trên giấy riêng, rồi ghép lại. Chụp nửa của mình.'],
+    ['Bài hát hai câu', 'Mỗi người viết 2 câu hát cho bài hát chung của hai đứa. Chụp lời mình viết.'],
+    ['Món quà dưới 30 nghìn', 'Mỗi người tìm một món quà nhỏ dưới 30.000đ cho người kia. Chụp món quà trước khi tặng.'],
+  ], 'together'),
+  ...C('explore', 35, [
+    ['Hai con đường', 'Cùng xuất phát và hẹn gặp ở một quán, mỗi người đi một đường khác. Chụp thứ thú vị nhất mình thấy trên đường.'],
+    ['Săn đồ màu hồng', 'Đi dạo cùng nhau, ai tìm được thứ màu hồng dễ thương nhất thì thắng. Mỗi người chụp món mình tìm được.'],
+  ], 'together'),
+  ...C('care', 30, [
+    ['Ngày không điện thoại', 'Cùng cất điện thoại 1 tiếng khi ở bên nhau. Mỗi người chụp điện thoại của mình đang "nghỉ ngơi".'],
+    ['Đổi việc nhà', 'Mỗi người làm một việc nhà người kia hay phải làm. Chụp lúc mình làm xong.'],
+  ], 'together'),
+];
+
+/**
+ * Thử thách RIÊNG: mỗi người nhận một thử thách khác nhau trong ngày, tự làm để dành cho người kia.
+ * Người kia là người duyệt.
+ */
+const soloChallenges: SeedChallenge[] = [
+  ...C('care', 20, [
+    ['Ghi chú bất ngờ', 'Giấu một mảnh giấy nhắn dễ thương ở chỗ người ấy sẽ thấy trong ngày. Chụp mảnh giấy ở chỗ giấu.'],
+    ['Món ăn vặt đúng gu', 'Mua một món ăn vặt người ấy thích mà không cần được nhắc. Chụp món đó.'],
+    ['Lời chúc ngủ ngon viết tay', 'Viết tay một lời chúc ngủ ngon rồi gửi ảnh cho người ấy trước 11 giờ đêm.'],
+    ['Sạc đầy pin', 'Lén sạc đầy điện thoại hoặc bình nước cho người ấy. Chụp lúc đang sạc/rót.'],
+    ['Đặt lịch nhắc', 'Đặt sẵn một lời nhắc dễ thương trên điện thoại cho việc quan trọng của người ấy. Chụp màn hình lời nhắc.'],
+    ['Mua hoa ven đường', 'Mua một bông hoa nhỏ (hoặc hái hoa dại) tặng người ấy. Chụp bông hoa.'],
+  ], 'solo'),
+  ...C('creative', 25, [
+    ['Ảnh chế tình yêu', 'Làm một ảnh chế vui về hai đứa (không làm người ấy buồn nhé). Chụp màn hình ảnh chế.'],
+    ['Vẽ người ấy bằng 10 nét', 'Vẽ người ấy chỉ bằng đúng 10 nét bút. Chụp bức vẽ.'],
+    ['Bìa album tưởng tượng', 'Thiết kế bìa một album nhạc mang tên hai đứa. Chụp bìa.'],
+    ['Thơ con cóc', 'Viết một bài thơ vui 4 câu về thói quen đáng yêu của người ấy. Chụp bài thơ.'],
+  ], 'solo'),
+  ...C('understanding', 20, [
+    ['Danh sách 5 điều', 'Viết 5 điều nhỏ người ấy làm khiến bạn thấy được yêu. Chụp danh sách.'],
+    ['Đoán tâm trạng', 'Đoán xem hôm nay người ấy cần gì nhất và làm điều đó. Chụp điều bạn đã làm.'],
+    ['Lời xin lỗi còn nợ', 'Viết một lời xin lỗi cho chuyện nhỏ còn để trong lòng. Chụp tờ giấy.'],
+  ], 'solo'),
+  ...C('photo', 20, [
+    ['Ảnh lén dễ thương', 'Chụp một tấm ảnh lén người ấy thật đáng yêu (người ấy được quyền duyệt!).'],
+    ['Thứ làm mình nhớ người ấy', 'Chụp một thứ trên đường hôm nay làm bạn nhớ tới người ấy.'],
+  ], 'solo'),
+  ...C('cooking', 25, [
+    ['Hộp cơm yêu thương', 'Chuẩn bị một hộp cơm hoặc một phần ăn nhẹ cho người ấy. Chụp phần ăn.'],
+  ], 'solo'),
+];
 
 export const seedChallenges: SeedChallenge[] = [
+  ...togetherChallenges,
+  ...soloChallenges,
   ...C('care', 15, [
     ['Bữa sáng bất ngờ', 'Chuẩn bị hoặc mua bữa sáng mang đến cho người ấy. Chụp ảnh bữa sáng trước khi trao nhé.'],
     ['Mảnh giấy yêu thương', 'Viết một mảnh giấy nhắn ngọt ngào rồi giấu ở chỗ người ấy sẽ thấy. Chụp ảnh mảnh giấy.'],
@@ -110,7 +182,10 @@ export type BadgeCondition =
   | 'challenges_completed' // số thử thách đã hoàn thành
   | 'daily_revealed' // số ngày cả hai cùng trả lời câu hỏi
   | 'series_completed' // số chuỗi đã hoàn thành
-  | 'level'; // đạt cấp độ
+  | 'level' // đạt cấp độ
+  | 'streak' // chuỗi đồng lòng dài nhất
+  | 'together_completed' // số thử thách chung đã hoàn thành
+  | 'team_days'; // số ngày cả hai cùng xong nhiệm vụ
 
 export type SeedBadge = { key: string; title: string; description: string; emoji: string; condition: { type: BadgeCondition; count: number } };
 
@@ -123,4 +198,10 @@ export const seedBadges: SeedBadge[] = [
   { key: 'series-1', title: 'Về đích', description: 'Hoàn thành một chuỗi thử thách', emoji: '🎯', condition: { type: 'series_completed', count: 1 } },
   { key: 'level-3', title: 'Tình yêu lớn dần', description: 'Đạt cấp độ 3', emoji: '🌱', condition: { type: 'level', count: 3 } },
   { key: 'level-5', title: 'Tình yêu nở hoa', description: 'Đạt cấp độ 5', emoji: '🌸', condition: { type: 'level', count: 5 } },
+  { key: 'streak-3', title: 'Đồng lòng', description: '3 ngày liên tiếp cả hai cùng xong nhiệm vụ', emoji: '🔥', condition: { type: 'streak', count: 3 } },
+  { key: 'streak-7', title: 'Một tuần bên nhau', description: 'Chuỗi đồng lòng 7 ngày', emoji: '🌈', condition: { type: 'streak', count: 7 } },
+  { key: 'streak-30', title: 'Không rời nửa bước', description: 'Chuỗi đồng lòng 30 ngày', emoji: '💎', condition: { type: 'streak', count: 30 } },
+  { key: 'together-1', title: 'Hai mảnh ghép', description: 'Hoàn thành thử thách chung đầu tiên', emoji: '🧩', condition: { type: 'together_completed', count: 1 } },
+  { key: 'together-10', title: 'Song kiếm hợp bích', description: 'Hoàn thành 10 thử thách chung', emoji: '🤝', condition: { type: 'together_completed', count: 10 } },
+  { key: 'team-days-20', title: 'Cặp đôi kỷ luật', description: '20 ngày cả hai cùng xong nhiệm vụ', emoji: '📅', condition: { type: 'team_days', count: 20 } },
 ];

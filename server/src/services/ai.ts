@@ -11,6 +11,7 @@ export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: stri
 export class AiError extends Error {
   constructor(message: string, public readonly status = 500) {
     super(message);
+    this.name = 'AiError';
   }
 }
 
@@ -87,7 +88,7 @@ export async function useAiQuota(coupleId: string, tokens = 0) {
   const usage = await AiUsage.findOneAndUpdate(
     { coupleId, day, count: { $lt: env.AI_DAILY_LIMIT_PER_COUPLE } },
     { $inc: { count: 1, tokens } },
-    { new: true, upsert: false },
+    { returnDocument: 'after', upsert: false },
   );
   if (usage) return usage.count;
 

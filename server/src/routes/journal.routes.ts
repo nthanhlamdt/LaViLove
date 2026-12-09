@@ -6,8 +6,9 @@ import { z } from 'zod';
 import { JournalEntry, Media } from '../models/index.js';
 import { requireAuth, requireCouple } from '../middleware/auth.js';
 import { HttpError, parseBody } from '../utils/http.js';
-import { mediaInputSchema, publicMedia, verifyMediaInput } from '../utils/media.js';
+import { mediaFields, mediaInputSchema, publicMedia, verifyMediaInput } from '../utils/media.js';
 import { logActivity, notify } from '../services/activity.js';
+import { trackQuest } from '../services/quests.js';
 
 export const journalRoutes = Router();
 journalRoutes.use(requireAuth, requireCouple);
@@ -57,14 +58,12 @@ journalRoutes.post('/', async (req, res) => {
   const mediaIds = [];
   for (const p of body.photos ?? []) {
     const f = await verifyMediaInput(p, req.coupleId!);
-    const m = await Media.create({
-      coupleId: req.coupleId, uploadedBy: req.userId, kind: f.kind, url: f.url, cloudinaryPublicId: f.publicId,
-      width: f.width, height: f.height, durationSec: f.durationSec, bytes: f.bytes, takenAt: new Date(), origin: 'journal', inAlbum: true,
-    });
+    const m = await Media.create({ coupleId: req.coupleId, uploadedBy: req.userId, ...mediaFields(f), takenAt: f.takenAt ?? new Date(), origin: 'journal', inAlbum: true });
     mediaIds.push(m._id);
   }
   const e = await JournalEntry.create({ coupleId: req.coupleId, authorId: req.userId, title: body.title, body: body.body, mediaIds });
   await logActivity({ coupleId: req.coupleId!, actorId: req.userId!, type: 'added_memory', refId: e._id, summary: `đã viết nhật ký "${e.title}"` });
+  await trackQuest(req.userId!, req.coupleId!, 'write_journal');
   notify(req.partnerId!, 'messages', 'Nhật ký mới 📖', `Người ấy vừa viết "${e.title}"`, { screen: 'journal' });
   const [v] = await view([e], req.userId!, true);
   res.status(201).json({ entry: v });

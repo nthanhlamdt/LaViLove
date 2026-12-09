@@ -13,6 +13,8 @@ const gardenSchema = new Schema(
       },
     ],
     lastGiftDay: String, // hộp quà mở 1 lần/ngày
+    // Hộp quà: mỗi người mở 1 lần/ngày
+    giftDays: [{ userId: { type: Schema.Types.ObjectId, ref: 'User' }, day: String, _id: false }],
     placedItems: [
       {
         itemKey: { type: String, required: true },

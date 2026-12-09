@@ -10,6 +10,7 @@ const gameItemSchema = new Schema(
     prompt: { type: String, required: true },
     options: [String], // để trống nếu là câu trả lời tự do
     aboutUserId: { type: Schema.Types.ObjectId, ref: 'User' }, // câu hỏi về ai (trò đoán ý)
+    correct: { type: Number }, // đáp án đúng đã biết trước (thử thách ghi nhớ), không gửi cho app trước khi trả lời
   },
   { _id: false },
 );
@@ -37,6 +38,9 @@ const gameSessionSchema = new Schema(
       scores: [{ userId: { type: Schema.Types.ObjectId, ref: 'User' }, correct: Number }],
     },
     pointsAwarded: { type: Number, default: 0 },
+    // Vòng quay câu hỏi: các ô trên vòng quay và ô đã trúng
+    wheel: { type: [String], default: undefined },
+    wheelIndex: Number,
   },
   { timestamps: true },
 );

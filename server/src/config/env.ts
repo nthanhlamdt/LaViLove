@@ -42,6 +42,10 @@ const schema = z.object({
   OPENROUTER_BASE_URL: z.string().url().default('https://openrouter.ai/api/v1'),
   OPENROUTER_APP_NAME: z.string().default('LaViLove'),
   AI_DAILY_LIMIT_PER_COUPLE: z.coerce.number().int().positive().default(20),
+
+  // Gửi email quên mật khẩu qua Resend (resend.com, gói miễn phí 3.000 email/tháng)
+  RESEND_API_KEY: optional,
+  EMAIL_FROM: z.string().default('LaViLove <onboarding@resend.dev>'),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -61,4 +65,5 @@ export const configured = {
   cloudinary: Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET),
   expoPush: true, // Expo Push chạy được cả khi không có token
   ai: Boolean(env.OPENROUTER_API_KEY),
+  email: Boolean(env.RESEND_API_KEY),
 };

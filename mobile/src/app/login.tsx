@@ -35,6 +35,7 @@ export default function Login() {
 
       <ErrorText>{error}</ErrorText>
       <Button title="Đăng nhập" onPress={submit} loading={loading} style={{ marginTop: 'auto' }} />
+      <Button title="Quên mật khẩu?" variant="ghost" onPress={() => router.push('/forgot')} />
       <Button title="Chưa có tài khoản? Đăng ký" variant="ghost" onPress={() => router.replace('/register')} />
     </Screen>
   );

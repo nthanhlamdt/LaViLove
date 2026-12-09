@@ -14,6 +14,8 @@ type Session = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, displayName: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Đăng nhập bằng token có sẵn (ví dụ sau khi đặt lại mật khẩu) */
+  signInWithToken: (token: string) => Promise<void>;
   refresh: () => Promise<Me | null>;
   setUser: (user: User) => void;
 };
@@ -78,11 +80,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await refresh();
   }, [applyToken, refresh]);
 
+  const signInWithToken = useCallback(async (t: string) => {
+    await applyToken(t);
+    await refresh();
+  }, [applyToken, refresh]);
+
   const setUser = useCallback((user: User) => setMe((m) => (m ? { ...m, user } : m)), []);
 
   const value = useMemo(
-    () => ({ ready, token, me, signIn, signUp, signOut, refresh, setUser }),
-    [ready, token, me, signIn, signUp, signOut, refresh, setUser],
+    () => ({ ready, token, me, signIn, signUp, signOut, signInWithToken, refresh, setUser }),
+    [ready, token, me, signIn, signUp, signOut, signInWithToken, refresh, setUser],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

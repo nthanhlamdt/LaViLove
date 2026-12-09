@@ -23,6 +23,12 @@ const mediaSchema = new Schema(
     takenAt: Date,
     origin: { type: String, enum: ['album', 'challenge', 'memory', 'journal', 'avatar'], default: 'album' },
     bytes: Number, // dung lượng file (video tối đa 100 MB)
+    // Nơi chụp, tự đọc từ GPS trong ảnh (EXIF) hoặc người dùng nhập. GeoJSON: [kinh độ, vĩ độ]
+    location: {
+      type: { type: String, enum: ['Point'] },
+      coordinates: { type: [Number], default: undefined },
+    },
+    placeName: { type: String, maxlength: 120 },
     // Có hiện trong album chung không: ảnh thử thách chỉ vào album khi đã được duyệt
     inAlbum: { type: Boolean, default: true },
     likedBy: [{ type: Schema.Types.ObjectId, ref: 'User' }],
@@ -31,6 +37,8 @@ const mediaSchema = new Schema(
   { timestamps: true },
 );
 mediaSchema.index({ coupleId: 1, createdAt: -1 });
+mediaSchema.index({ coupleId: 1, takenAt: -1 });
+mediaSchema.index({ location: '2dsphere' }, { sparse: true });
 
 export const Media = model('Media', mediaSchema);
 

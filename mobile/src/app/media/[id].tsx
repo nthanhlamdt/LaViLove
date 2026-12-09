@@ -11,6 +11,7 @@ import { Icon } from '@/components/Icon';
 import { useSession } from '@/lib/session';
 import { api, errorMessage, type MediaItem } from '@/lib/api';
 import { confirmDelete } from '@/lib/confirm';
+import { saveToPhone } from '@/lib/download';
 import { formatDay, timeAgo } from '@/lib/format';
 import { fonts, radius, type Palette } from '@/theme/colors';
 import { useStyles, useTheme } from '@/theme/theme';
@@ -79,6 +80,22 @@ export default function MediaViewer() {
     }
   };
 
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const download = async () => {
+    if (!m) return;
+    setError(null);
+    setSaving(true);
+    try {
+      await saveToPhone(m.url);
+      setSaved(true);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const nameOf = (userId: string) => (userId === me?.user.id ? 'Bạn' : me?.partner?.displayName ?? 'Người ấy');
 
   return (
@@ -110,8 +127,10 @@ export default function MediaViewer() {
             >
               <Text style={[s.likeText, m.likedByMe && { color: colors.onPrimary }]}>{m.likedByMe ? '♥' : '♡'} {m.likeCount}</Text>
             </Pressable>
-            <Text style={s.meta}>{nameOf(m.uploadedBy)} đăng · {formatDay(m.takenAt)}</Text>
+            <Text style={s.meta}>{nameOf(m.uploadedBy)} đăng · chụp {formatDay(m.takenAt)}</Text>
           </View>
+          {m.place?.name ? <Text style={s.meta}>📍 {m.place.name}</Text> : null}
+          <Button title={saved ? 'Đã lưu vào máy ✅' : '⬇️ Lưu về máy'} variant="ghost" loading={saving} disabled={saved} onPress={download} />
 
           {editing ? (
             <Card>

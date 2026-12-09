@@ -47,7 +47,15 @@
           "microphonePermission": "LaViLove cần micro để quay video kỷ niệm."
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "LaViLove cần thư viện ảnh để nhập ảnh kỷ niệm và lưu ảnh về máy.",
+          "savePhotosPermission": "LaViLove lưu ảnh kỷ niệm vào thư viện ảnh của bạn.",
+          "isAccessMediaLocationEnabled": true
+        }
+      ]
     ],
     "scheme": "love",
     "experiments": {

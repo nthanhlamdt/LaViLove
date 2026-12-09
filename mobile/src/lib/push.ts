@@ -80,6 +80,15 @@ function openFromNotification(response: Notifications.NotificationResponse | nul
   else if (screen === 'challenges') router.navigate('/challenges');
   else if (screen === 'badges') router.push('/badges');
   else if (screen === 'journal') router.push('/journal');
+  else if (screen === 'game') {
+    const id = response?.notification.request.content.data?.id;
+    if (typeof id === 'string') router.push({ pathname: '/game', params: { id } });
+    else router.navigate('/play');
+  } else if (screen === 'play') router.navigate('/play');
+  else if (screen === 'garden') router.push('/garden');
+  else if (screen === 'plans') router.push('/plans');
+  else if (screen === 'memories') router.navigate('/memories');
+  else if (screen === 'mood') router.push('/mood');
 }
 
 /** Gắn vào app khi đã ghép đôi: đăng ký thông báo và nghe sự kiện bấm vào thông báo */

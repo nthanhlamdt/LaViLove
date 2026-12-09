@@ -24,7 +24,8 @@ export function createUploadSignature(subfolder: string, kind: 'image' | 'video'
   ensureConfigured();
   const timestamp = Math.round(Date.now() / 1000);
   const folder = `${env.CLOUDINARY_FOLDER}/${subfolder}`;
-  const paramsToSign = { timestamp, folder };
+  // media_metadata: Cloudinary trả về EXIF (ngày chụp, GPS) để app tự nhận ngày và nơi chụp
+  const paramsToSign = { timestamp, folder, media_metadata: 'true' };
   const signature = cloudinary.utils.api_sign_request(paramsToSign, env.CLOUDINARY_API_SECRET!);
   return {
     uploadUrl: `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${kind}/upload`,
@@ -32,6 +33,7 @@ export function createUploadSignature(subfolder: string, kind: 'image' | 'video'
     timestamp,
     folder,
     signature,
+    mediaMetadata: 'true',
   };
 }
 
@@ -46,13 +48,14 @@ export function thumbnailUrl(publicId: string, size = 400) {
   return cloudinary.url(publicId, { width: size, height: size, crop: 'fill', quality: 'auto', fetch_format: 'auto' });
 }
 
-/** Thông tin thật của file đã tải lên: kích thước, dung lượng, độ dài video */
+/** Thông tin thật của file đã tải lên: kích thước, dung lượng, độ dài video, EXIF (ngày chụp, GPS) */
 export async function describeAsset(publicId: string, kind: 'image' | 'video') {
   ensureConfigured();
-  const r = (await cloudinary.api.resource(publicId, { resource_type: kind })) as {
+  const r = (await cloudinary.api.resource(publicId, { resource_type: kind, media_metadata: true })) as {
     width?: number; height?: number; bytes?: number; duration?: number;
+    image_metadata?: Record<string, unknown>; video_metadata?: Record<string, unknown>;
   };
-  return { width: r.width, height: r.height, bytes: r.bytes, duration: r.duration };
+  return { width: r.width, height: r.height, bytes: r.bytes, duration: r.duration, metadata: { ...(r.video_metadata ?? {}), ...(r.image_metadata ?? {}) } };
 }
 
 /** Gọi thử Cloudinary để biết khoá có đúng không */

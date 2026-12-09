@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { env, configured } from '../config/env.js';
 import { HttpError } from './http.js';
 import { describeAsset } from '../services/cloudinary.js';
+import { readExif } from './exif.js';
 import type { Media } from '../models/index.js';
 
 export const VIDEO_MAX_SECONDS = 60;
@@ -19,6 +20,11 @@ export const mediaInputSchema = z.object({
   height: z.number().int().positive().optional(),
   durationSec: z.number().nonnegative().optional(),
   bytes: z.number().int().nonnegative().optional(),
+  // App tự đọc từ EXIF của ảnh (nếu có); máy chủ cũng tự đọc lại từ Cloudinary khi thiếu
+  takenAt: z.coerce.date().optional(),
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
+  placeName: z.string().trim().max(120).nullable().optional(),
 });
 export type MediaInput = z.infer<typeof mediaInputSchema>;
 
@@ -35,7 +41,15 @@ export async function verifyMediaInput(input: MediaInput, coupleId: string): Pro
     const real = await describeAsset(input.publicId, input.kind).catch(() => null);
     if (!real) throw new HttpError(400, 'Không tìm thấy file trên kho lưu trữ, thử tải lại nhé');
     checked = { ...input, width: real.width, height: real.height, bytes: real.bytes, durationSec: real.duration ?? input.durationSec };
+    // App không đọc được ngày/vị trí (ví dụ file từ Google Drive) → đọc EXIF Cloudinary giữ lại
+    const exif = readExif(real.metadata);
+    if (!checked.takenAt && exif.takenAt) checked.takenAt = exif.takenAt;
+    if ((checked.lat == null || checked.lng == null) && exif.lat !== null && exif.lng !== null) {
+      checked.lat = exif.lat;
+      checked.lng = exif.lng;
+    }
   }
+  if (checked.takenAt && checked.takenAt.getTime() > Date.now() + 86_400_000) checked.takenAt = undefined;
   if (checked.kind === 'video') {
     if (checked.durationSec === undefined) throw new HttpError(400, 'Thiếu độ dài video');
     if (checked.durationSec > VIDEO_MAX_SECONDS + 0.5) {
@@ -62,6 +76,17 @@ export function thumbUrl(url: string, kind: string, size = 400) {
 
 type MediaDoc = InstanceType<typeof Media>;
 
+/** Các trường lưu vào database từ một file đã kiểm tra */
+export function mediaFields(f: MediaInput) {
+  const hasCoords = f.lat != null && f.lng != null;
+  return {
+    kind: f.kind, url: f.url, cloudinaryPublicId: f.publicId, width: f.width, height: f.height,
+    durationSec: f.durationSec, bytes: f.bytes,
+    ...(hasCoords ? { location: { type: 'Point' as const, coordinates: [f.lng!, f.lat!] } } : {}),
+    ...(f.placeName ? { placeName: f.placeName } : {}),
+  };
+}
+
 /** Gói ảnh/video để gửi về app */
 export function publicMedia(m: MediaDoc, userId: string, opts: { full?: boolean } = {}) {
   return {
@@ -76,6 +101,9 @@ export function publicMedia(m: MediaDoc, userId: string, opts: { full?: boolean 
     caption: m.caption ?? null,
     takenAt: m.takenAt ?? m.get('createdAt'),
     origin: m.origin,
+    place: m.placeName || m.location?.coordinates?.length
+      ? { name: m.placeName ?? null, lat: m.location?.coordinates?.[1] ?? null, lng: m.location?.coordinates?.[0] ?? null }
+      : null,
     uploadedBy: String(m.uploadedBy),
     mine: String(m.uploadedBy) === userId,
     likeCount: m.likedBy.length,

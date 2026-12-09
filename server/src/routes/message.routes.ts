@@ -7,6 +7,7 @@ import { Message } from '../models/index.js';
 import { requireAuth, requireCouple } from '../middleware/auth.js';
 import { HttpError, parseBody } from '../utils/http.js';
 import { logActivity, notify } from '../services/activity.js';
+import { trackQuest } from '../services/quests.js';
 
 export const messageRoutes = Router();
 messageRoutes.use(requireAuth, requireCouple);
@@ -51,6 +52,7 @@ messageRoutes.post('/', async (req, res) => {
   const m = await Message.create({ coupleId: req.coupleId, senderId: req.userId, kind, text: finalText });
   await logActivity({ coupleId: req.coupleId!, actorId: req.userId!, type: 'sent_message', refId: m._id, summary: 'đã gửi bạn một lời nhắn' });
   notify(req.partnerId!, 'messages', PUSH_TITLE[kind], finalText, { screen: 'messages' });
+  await trackQuest(req.userId!, req.coupleId!, 'send_message');
   res.status(201).json({ message: publicMessage(m) });
 });
 

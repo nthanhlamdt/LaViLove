@@ -12,6 +12,8 @@ const challengeSchema = new Schema(
     source: { type: String, enum: ['seed', 'ai', 'custom'], default: 'seed' },
     coupleId: { type: Schema.Types.ObjectId, ref: 'Couple', default: null, index: true },
     active: { type: Boolean, default: true },
+    // together: hai người cùng làm, mỗi người nộp phần của mình; solo: thử thách riêng một người làm; any: dùng được cả hai kiểu
+    mode: { type: String, enum: ['together', 'solo', 'any'], default: 'any' },
   },
   { timestamps: true },
 );
@@ -40,6 +42,22 @@ const coupleChallengeSchema = new Schema(
     day: String, // ngày được giao (thử thách mỗi ngày)
     seriesId: { type: Schema.Types.ObjectId, ref: 'ChallengeSeries' },
     seriesStep: Number,
+    /**
+     * couple: một người nộp ảnh, người kia duyệt (chuỗi thử thách)
+     * together: thử thách chung, cả hai đều phải nộp phần của mình mới hoàn thành
+     * personal: thử thách riêng của assignee, người kia duyệt
+     */
+    kind: { type: String, enum: ['couple', 'together', 'personal'], default: 'couple' },
+    assignee: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    parts: [
+      {
+        userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        mediaId: { type: Schema.Types.ObjectId, ref: 'Media', required: true },
+        note: { type: String, maxlength: 300 },
+        at: { type: Date, default: Date.now },
+        _id: false,
+      },
+    ],
     status: {
       type: String,
       enum: ['in_progress', 'pending_review', 'completed', 'rejected'],
@@ -55,8 +73,8 @@ const coupleChallengeSchema = new Schema(
   { timestamps: true },
 );
 coupleChallengeSchema.index({ coupleId: 1, status: 1 });
-// Mỗi ngày chỉ một thử thách hằng ngày, mỗi bước chuỗi chỉ một bản (thử thách hằng ngày có seriesId = null)
-coupleChallengeSchema.index({ coupleId: 1, day: 1, seriesId: 1, seriesStep: 1 }, { unique: true });
+// Mỗi ngày: một thử thách chung + một thử thách riêng cho mỗi người; mỗi bước chuỗi chỉ một bản
+coupleChallengeSchema.index({ coupleId: 1, day: 1, seriesId: 1, seriesStep: 1, kind: 1, assignee: 1 }, { unique: true });
 
 export const CoupleChallenge = model('CoupleChallenge', coupleChallengeSchema);
 
@@ -69,7 +87,7 @@ const pointLogSchema = new Schema(
     reason: {
       type: String,
       required: true,
-      enum: ['daily_question', 'challenge', 'series_bonus', 'game', 'garden', 'gift', 'badge'],
+      enum: ['daily_question', 'challenge', 'series_bonus', 'game', 'garden', 'gift', 'badge', 'quest', 'teamwork', 'streak_bonus'],
     },
     refId: Schema.Types.ObjectId,
   },

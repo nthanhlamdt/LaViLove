@@ -16,6 +16,11 @@ import { challengeRoutes } from './routes/challenge.routes.js';
 import { mediaRoutes } from './routes/media.routes.js';
 import { memoryRoutes } from './routes/memory.routes.js';
 import { journalRoutes } from './routes/journal.routes.js';
+import { questRoutes } from './routes/quest.routes.js';
+import { gameRoutes } from './routes/game.routes.js';
+import { planRoutes } from './routes/plan.routes.js';
+import { gardenRoutes } from './routes/garden.routes.js';
+import { aiRoutes } from './routes/ai.routes.js';
 
 export function createApp() {
   const app = express();
@@ -48,6 +53,11 @@ export function createApp() {
   app.use('/media', mediaRoutes);
   app.use('/memories', memoryRoutes);
   app.use('/journal', journalRoutes);
+  app.use('/quests', questRoutes);
+  app.use('/games', gameRoutes);
+  app.use('/plans', planRoutes);
+  app.use('/garden', gardenRoutes);
+  app.use('/ai', aiRoutes);
 
   app.use((_req, res) => res.status(404).json({ error: 'Không tìm thấy đường dẫn này' }));
   app.use(errorHandler);

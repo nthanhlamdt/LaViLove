@@ -7,6 +7,7 @@
 import { Types } from 'mongoose';
 import { CoupleBadge, CoupleChallenge, Couple, DailyQuestion, PointLog } from '../models/index.js';
 import { seedBadges, type SeedBadge } from '../seed/challenges.js';
+import { THEME_PACKS } from '../seed/garden.js';
 import { logActivity, notify } from './activity.js';
 
 export const POINTS = {
@@ -29,7 +30,7 @@ export function levelInfo(points: number) {
   return { points, level, levelStart: from, nextLevelAt: to, progress: (points - from) / (to - from) };
 }
 
-type Reason = 'daily_question' | 'challenge' | 'series_bonus' | 'game' | 'garden' | 'gift' | 'badge';
+export type Reason = 'daily_question' | 'challenge' | 'series_bonus' | 'game' | 'garden' | 'gift' | 'badge' | 'quest' | 'teamwork' | 'streak_bonus';
 
 /**
  * Cộng điểm cho cặp đôi, ghi lịch sử, cập nhật cấp độ, rồi kiểm tra huy hiệu mới.
@@ -53,6 +54,9 @@ export async function awardPoints(input: {
     const updated = await Couple.updateOne({ _id: couple._id, level: { $lt: level } }, { $set: { level } });
     if (updated.modifiedCount) {
       levelUp = level;
+      // Bộ màu mới mở theo cấp (bước 7.4)
+      const themes = THEME_PACKS.filter((t) => t.minLevel <= level).map((t) => t.key);
+      await Couple.updateOne({ _id: couple._id }, { $addToSet: { unlockedThemes: { $each: themes } } });
       await logActivity({ coupleId: input.coupleId, actorId: input.userId ?? String(couple.members[0]), type: 'level_up', summary: `đã giúp cặp đôi lên cấp ${level} 🎉` });
       for (const m of couple.members) notify(String(m), 'challenges', `Lên cấp ${level}! 🎉`, 'Tình yêu của hai bạn vừa lớn thêm một bậc', { screen: 'challenges' });
     }
@@ -65,17 +69,22 @@ export async function awardPoints(input: {
 /** Đếm tiến độ cho từng loại điều kiện huy hiệu */
 async function progressOf(coupleId: string) {
   const cid = new Types.ObjectId(coupleId);
-  const [completed, revealed, couple, seriesDone] = await Promise.all([
+  const [completed, revealed, couple, seriesDone, together, teamDays] = await Promise.all([
     CoupleChallenge.countDocuments({ coupleId: cid, status: 'completed' }),
     DailyQuestion.countDocuments({ coupleId: cid, revealedAt: { $ne: null } }),
-    Couple.findById(cid).select('level'),
+    Couple.findById(cid).select('level streak'),
     PointLog.countDocuments({ coupleId: cid, reason: 'series_bonus' }),
+    CoupleChallenge.countDocuments({ coupleId: cid, kind: 'together', status: 'completed' }),
+    PointLog.countDocuments({ coupleId: cid, reason: 'teamwork' }),
   ]);
   return {
     challenges_completed: completed,
     daily_revealed: revealed,
     series_completed: seriesDone,
     level: couple?.level ?? 1,
+    streak: couple?.streak?.best ?? 0,
+    together_completed: together,
+    team_days: teamDays,
   };
 }
 

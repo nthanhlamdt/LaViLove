@@ -19,12 +19,15 @@ function toDay(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-type Thumb = { key: string; uri: string; isVideo: boolean; existingId?: string; upload?: UploadedMedia };
+type Thumb = { key: string; uri: string; isVideo: boolean; existingId?: string; albumId?: string; upload?: UploadedMedia };
 
 export default function MemoryEdit() {
   const s = useStyles(makeStyles);
   const { colors } = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{
+    id?: string; day?: string; title?: string; mediaIds?: string; placeName?: string; lat?: string; lng?: string; wishlistItemId?: string;
+  }>();
+  const { id } = params;
   const [loaded, setLoaded] = useState(!id);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState<Date | null>(new Date());
@@ -35,6 +38,24 @@ export default function MemoryEdit() {
   const [removed, setRemoved] = useState<string[]>([]);
   const [busy, setBusy] = useState<'upload' | 'locate' | 'save' | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Tạo từ gợi ý album / từ mục "muốn làm": điền sẵn ngày, tên, ảnh, địa điểm
+  useEffect(() => {
+    if (id) return;
+    if (params.title) setTitle(params.title);
+    if (params.day) {
+      const [y, mo, d] = params.day.split('-').map(Number);
+      setDate(new Date(y, mo - 1, d));
+    }
+    if (params.placeName) setPlaceName(params.placeName);
+    if (params.lat && params.lng) setCoords({ lat: Number(params.lat), lng: Number(params.lng) });
+    const ids = params.mediaIds?.split(',').filter(Boolean) ?? [];
+    if (ids.length) {
+      Promise.all(ids.map((mid) => api<{ media: MediaItem }>(`/media/${mid}`).then((r) => r.media).catch(() => null)))
+        .then((list) => setThumbs(list.filter((m): m is MediaItem => m !== null).map((m) => ({ key: m.id, uri: m.thumbUrl, isVideo: m.kind === 'video', albumId: m.id }))));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Sửa: điền sẵn dữ liệu cũ
   useEffect(() => {
@@ -105,7 +126,12 @@ export default function MemoryEdit() {
     try {
       const place = placeName.trim() || coords ? { name: placeName.trim() || null, lat: coords?.lat ?? null, lng: coords?.lng ?? null } : null;
       const photos = thumbs.filter((t) => t.upload).map((t) => t.upload!);
-      const body = { title: title.trim(), day: toDay(date), description: description.trim() || null, place, photos };
+      const mediaIds = thumbs.filter((t) => t.albumId).map((t) => t.albumId!);
+      const body = {
+        title: title.trim(), day: toDay(date), description: description.trim() || null, place, photos,
+        ...(mediaIds.length ? { mediaIds } : {}),
+        ...(params.wishlistItemId ? { wishlistItemId: params.wishlistItemId } : {}),
+      };
       if (id) {
         await api(`/memories/${id}`, { method: 'PATCH', body: { ...body, removeMediaIds: removed } });
         router.back();

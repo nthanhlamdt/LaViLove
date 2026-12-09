@@ -1,5 +1,5 @@
 /**
- * Tab Thử thách (giai đoạn 3): cấp độ, thử thách hôm nay, bài chờ mình duyệt,
+ * Tab Thử thách: cấp độ, chuỗi đồng lòng, nhiệm vụ hôm nay, thử thách chung + riêng, bài chờ mình duyệt,
  * chuỗi 7/30 ngày, huy hiệu. Có huy hiệu mới chưa xem thì hiện hiệu ứng ăn mừng.
  */
 import { useCallback, useState } from 'react';
@@ -10,11 +10,12 @@ import { Body, Button, Card, EmptyState, ErrorText } from '@/components/ui';
 import { ChallengeCard } from '@/components/ChallengeCard';
 import { Celebration, celebrationsFrom, type CelebrationItem } from '@/components/Celebration';
 import { LevelBar } from '@/components/LevelBar';
+import { QuestList, StreakCard } from '@/components/DailyQuests';
 import { Bong } from '@/components/Mascots';
 import { Icon } from '@/components/Icon';
 import { useSession } from '@/lib/session';
 import {
-  api, errorMessage, type BadgeItem, type ChallengeToday, type CoupleChallenge, type ReviewResult, type SeriesSummary,
+  api, errorMessage, type BadgeItem, type ChallengeToday, type CoupleChallenge, type QuestToday, type ReviewResult, type SeriesSummary,
 } from '@/lib/api';
 import { fonts, radius, type Palette } from '@/theme/colors';
 import { useStyles, useTheme } from '@/theme/theme';
@@ -24,6 +25,7 @@ export default function Challenges() {
   const { colors } = useTheme();
   const { me, refresh } = useSession();
   const [data, setData] = useState<ChallengeToday | null>(null);
+  const [quests, setQuests] = useState<QuestToday | null>(null);
   const [series, setSeries] = useState<SeriesSummary[]>([]);
   const [celebrate, setCelebrate] = useState<CelebrationItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -31,12 +33,14 @@ export default function Challenges() {
 
   const load = useCallback(async () => {
     try {
-      const [today, ser, badges] = await Promise.all([
+      const [today, q, ser, badges] = await Promise.all([
         api<ChallengeToday>('/challenges/today'),
+        api<QuestToday>('/quests/today'),
         api<{ series: SeriesSummary[] }>('/challenges/series'),
         api<{ badges: BadgeItem[]; unseen: string[] }>('/challenges/badges'),
       ]);
       setData(today);
+      setQuests(q);
       setSeries(ser.series);
       setError(null);
       // Huy hiệu mở lúc mình không mở app (ví dụ người ấy duyệt bài của mình)
@@ -63,12 +67,15 @@ export default function Challenges() {
   const replace = (next: CoupleChallenge) =>
     setData((d) => d && {
       ...d,
-      today: d.today.id === next.id ? next : d.today,
+      together: d.together.id === next.id ? next : d.together,
+      mine: d.mine.id === next.id ? next : d.mine,
+      partner: d.partner.id === next.id ? next : d.partner,
       toReview: d.toReview.filter((x) => x.id !== next.id || next.canReview),
     });
 
   const onReviewed = (r: ReviewResult) => {
     setData((d) => d && { ...d, level: r.level });
+    api<QuestToday>('/quests/today').then(setQuests).catch(() => undefined);
     const items = celebrationsFrom(r);
     if (items.length) setCelebrate(items);
     if (r.levelUp) void refresh(); // cấp độ mới trên trang chủ
@@ -85,6 +92,14 @@ export default function Challenges() {
         <Text style={s.title}>Thử thách</Text>
 
         {data ? <LevelBar level={data.level} onPress={() => router.push('/points')} /> : null}
+
+        {quests ? (
+          <>
+            <StreakCard data={quests} partnerName={partnerName} onNudged={() => setQuests((q) => q && { ...q, canNudge: false })} />
+            <Text style={s.section}>Nhiệm vụ hôm nay</Text>
+            <QuestList data={quests} />
+          </>
+        ) : null}
 
         {!data && !error ? <Body muted>Đang tải thử thách...</Body> : null}
         {!data && error ? (
@@ -107,8 +122,13 @@ export default function Challenges() {
 
         {data ? (
           <>
-            <Text style={s.section}>Thử thách hôm nay</Text>
-            <ChallengeCard item={data.today} partnerName={partnerName} onChange={replace} onReviewed={onReviewed} />
+            <Text style={s.section}>Thử thách chung</Text>
+            <Text style={s.muted}>Hai bạn cùng làm, mỗi người nộp một ảnh phần của mình. Thiếu một người là chưa xong!</Text>
+            <ChallengeCard item={data.together} partnerName={partnerName} onChange={replace} onReviewed={onReviewed} />
+            <Text style={s.section}>Thử thách riêng</Text>
+            <Text style={s.muted}>Mỗi người một thử thách dành cho người kia. Người kia là người duyệt.</Text>
+            <ChallengeCard item={data.mine} partnerName={partnerName} onChange={replace} onReviewed={onReviewed} />
+            <ChallengeCard item={data.partner} partnerName={partnerName} onChange={replace} onReviewed={onReviewed} compact />
           </>
         ) : null}
         {data ? <ErrorText>{error}</ErrorText> : null}

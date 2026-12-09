@@ -14,6 +14,12 @@ const coupleSchema = new Schema(
     points: { type: Number, default: 0, min: 0 },
     level: { type: Number, default: 1, min: 1 },
     unlockedThemes: { type: [String], default: ['cotton-candy'] },
+    // Chuỗi "đồng lòng": số ngày liên tiếp CẢ HAI cùng hoàn thành nhiệm vụ trong ngày
+    streak: {
+      current: { type: Number, default: 0 },
+      best: { type: Number, default: 0 },
+      lastDay: { type: String, default: null },
+    },
     status: { type: String, enum: ['active', 'disconnected'], default: 'active' },
     disconnectedAt: Date,
     deleteAfter: Date, // ngắt kết nối + 30 ngày

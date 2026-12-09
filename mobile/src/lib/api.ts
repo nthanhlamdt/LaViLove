@@ -91,6 +91,11 @@ export async function getHealth(): Promise<Health> {
 
 export type ThemePref = 'light' | 'dark' | 'system';
 
+export type NotificationSettings = {
+  messages?: boolean; dailyQuestion?: boolean; challenges?: boolean; games?: boolean; dates?: boolean;
+  morningTime?: string | null; eveningTime?: string | null;
+};
+
 export type User = {
   id: string;
   displayName: string;
@@ -99,7 +104,12 @@ export type User = {
   interests: string[];
   email?: string;
   coupleId?: string | null;
-  settings?: { theme?: ThemePref; moodSharedByDefault?: boolean };
+  settings?: {
+    theme?: ThemePref;
+    moodSharedByDefault?: boolean;
+    colorPack?: string;
+    notifications?: NotificationSettings;
+  };
 };
 
 export type UpcomingEvent = {
@@ -208,6 +218,7 @@ export type HomeFeed = {
   letters: { waiting: number; readyToOpen: number };
   activities: Activity[];
   onThisDay: OnThisDayItem[];
+  quests: { mine: { done: number; total: number }; partner: { done: number; total: number }; streak: Streak };
 };
 
 /* ---------- Thử thách & điểm (giai đoạn 3) ---------- */
@@ -231,8 +242,18 @@ export type CoupleChallenge = {
   seriesId: string | null;
   seriesStep: number | null;
   status: ChallengeStatus;
+  /** couple: chuỗi thử thách; together: thử thách chung (cả hai đều nộp); personal: thử thách riêng của assignee */
+  kind: 'couple' | 'together' | 'personal';
+  assignee: string | null;
+  /** personal: có phải thử thách của mình không */
+  mine: boolean;
   challenge: { id: string; title: string; description: string; category: ChallengeCategory; points: number };
-  proof: { url: string; width: number | null; height: number | null } | null;
+  proof: ChallengePhoto | null;
+  parts: {
+    mine: { photo: ChallengePhoto | null; note: string | null; at: string } | null;
+    partnerDone: boolean;
+    partner: { photo: ChallengePhoto | null; note: string | null; at: string } | null;
+  } | null;
   submittedBy: string | null;
   submittedByMe: boolean;
   submittedAt: string | null;
@@ -244,7 +265,28 @@ export type CoupleChallenge = {
 
 export type LevelInfo = { points: number; level: number; levelStart: number; nextLevelAt: number; progress: number };
 
-export type ChallengeToday = { today: CoupleChallenge; toReview: CoupleChallenge[]; level: LevelInfo };
+export type ChallengePhoto = { id: string; url: string; width: number | null; height: number | null };
+
+export type Streak = { current: number; best: number; doneToday: boolean; atRisk: boolean };
+
+export type ChallengeToday = {
+  together: CoupleChallenge;
+  mine: CoupleChallenge;
+  partner: CoupleChallenge;
+  toReview: CoupleChallenge[];
+  level: LevelInfo;
+  streak: Streak;
+};
+
+export type Quest = { key: string; title: string; emoji: string; screen: string | null; target: number; progress: number; done: boolean };
+
+export type QuestToday = {
+  mine: { quests: Quest[]; doneCount: number; total: number; allDone: boolean };
+  partner: { doneCount: number; total: number; allDone: boolean };
+  streak: Streak;
+  rewards: { quest: number; teamwork: number; streakBonus: Record<string, number> };
+  canNudge: boolean;
+};
 
 export type NewBadge = { key: string; title: string; emoji: string; description: string };
 
@@ -287,6 +329,9 @@ export const POINT_REASONS: Record<string, string> = {
   garden: 'Vườn tình yêu',
   gift: 'Hộp quà',
   badge: 'Huy hiệu',
+  quest: 'Hoàn thành nhiệm vụ',
+  teamwork: 'Cả hai cùng xong nhiệm vụ',
+  streak_bonus: 'Thưởng chuỗi đồng lòng',
 };
 
 /* ---------- Kho kỷ niệm (giai đoạn 4) ---------- */
@@ -303,6 +348,7 @@ export type MediaItem = {
   caption: string | null;
   takenAt: string;
   origin: 'album' | 'challenge' | 'memory' | 'journal' | 'avatar';
+  place: Place | null;
   uploadedBy: string;
   mine: boolean;
   likeCount: number;
@@ -340,6 +386,47 @@ export type JournalEntry = {
   authorId: string;
   mine: boolean;
   media: MediaItem[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PlaceGroup = { name: string; count: number; lastAt: string; coverUrl: string; lat: number | null; lng: number | null };
+
+export type MemorySuggestion = {
+  day: string; count: number; placeName: string | null; lat: number | null; lng: number | null; mediaIds: string[]; covers: string[];
+};
+
+/* ---------- Trò chơi (giai đoạn 5) ---------- */
+
+export type GameType = 'guess_answer' | 'who_knows_better' | 'this_or_that' | 'true_false' | 'similarity_quiz' | 'love_wheel' | 'situation' | 'memory_test';
+
+export type GameCatalogItem = { type: GameType; title: string; description: string; emoji: string; mode: 'guess' | 'similar' | 'open' | 'memory' };
+
+export type GameItem = {
+  prompt: string;
+  options: string[] | null;
+  about: 'me' | 'partner' | null;
+  applies: boolean;
+  myAnswer?: number | string | null;
+  partnerAnswer?: number | string | null;
+  correct?: number | null;
+};
+
+export type Game = {
+  id: string;
+  type: GameType;
+  title: string;
+  emoji: string;
+  mode: GameCatalogItem['mode'];
+  status: 'waiting' | 'finished';
+  startedByMe: boolean;
+  items: GameItem[];
+  wheel: { labels: string[]; index: number } | null;
+  myDone: boolean;
+  partnerDone: boolean;
+  myTurn: boolean;
+  result: { similarityPercent: number | null; myScore: number | null; partnerScore: number | null; outOf: number | null } | null;
+  pointsAwarded: number;
   createdAt: string;
   updatedAt: string;
 };

@@ -28,7 +28,7 @@ export async function seedChallengeBank() {
     seedChallenges.map((c) => ({
       updateOne: {
         filter: { title: c.title, source: 'seed', coupleId: null },
-        update: { $set: { description: c.description, category: c.category, points: c.points }, $setOnInsert: { title: c.title, source: 'seed', coupleId: null, active: true } },
+        update: { $set: { description: c.description, category: c.category, points: c.points, mode: c.mode ?? 'any' }, $setOnInsert: { title: c.title, source: 'seed', coupleId: null, active: true } },
         upsert: true,
       },
     })),

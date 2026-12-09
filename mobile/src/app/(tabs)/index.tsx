@@ -169,6 +169,23 @@ export default function Home() {
           ))
         )}
 
+        {/* Nhiệm vụ hôm nay + chuỗi đồng lòng */}
+        {feed?.quests ? (
+          <Card style={s.questCard} onPress={() => router.navigate('/challenges')}>
+            <Text style={{ fontSize: 30 }}>{feed.quests.streak.current > 0 ? '🔥' : '🌱'}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.otdTitle}>
+                {feed.quests.streak.current > 0 ? `${feed.quests.streak.current} ngày đồng lòng` : 'Bắt đầu chuỗi đồng lòng'}
+              </Text>
+              <Text style={s.otdLabel}>
+                Nhiệm vụ: bạn {feed.quests.mine.done}/{feed.quests.mine.total} · {me?.partner?.displayName ?? 'người ấy'} {feed.quests.partner.done}/{feed.quests.partner.total}
+                {feed.quests.streak.atRisk ? ' · sắp mất chuỗi!' : ''}
+              </Text>
+            </View>
+            <Icon name="next" color={colors.textMuted} size={20} />
+          </Card>
+        ) : null}
+
         {/* Ngày này năm xưa (bước 4.6) */}
         {feed?.onThisDay.map((m) => (
           <Card key={m.id} style={s.otd} onPress={() => router.push({ pathname: '/memory', params: { id: m.id } })}>
@@ -217,6 +234,7 @@ export default function Home() {
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
+    questCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     otd: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.surfaceSoft },
     otdPhoto: { width: 64, height: 64, borderRadius: radius.sm },
     otdLabel: { fontFamily: fonts.bodyBlack, fontSize: 12, color: c.lavender },

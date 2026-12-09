@@ -8,3 +8,4 @@ export * from './game.model.js';
 export * from './plan.model.js';
 export * from './garden.model.js';
 export * from './ai.model.js';
+export * from './quest.model.js';

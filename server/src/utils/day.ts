@@ -10,3 +10,9 @@ export function todayKey(date: Date = new Date()): string {
     day: '2-digit',
   }).format(date);
 }
+
+/** "2026-12-09" → "9/12/2026" */
+export function formatDayVi(day: string) {
+  const [y, m, d] = day.split('-').map(Number);
+  return `${d}/${m}/${y}`;
+}
