@@ -8,6 +8,7 @@ import { meRoutes } from './routes/me.routes.js';
 import { pairRoutes } from './routes/pair.routes.js';
 import { coupleRoutes } from './routes/couple.routes.js';
 import { uploadRoutes } from './routes/upload.routes.js';
+import { dailyRoutes } from './routes/daily.routes.js';
 
 export function createApp() {
   const app = express();
@@ -32,6 +33,7 @@ export function createApp() {
   app.use('/pair', pairRoutes);
   app.use('/couple', coupleRoutes);
   app.use('/uploads', uploadRoutes);
+  app.use('/daily', dailyRoutes);
 
   app.use((_req, res) => res.status(404).json({ error: 'Không tìm thấy đường dẫn này' }));
   app.use(errorHandler);

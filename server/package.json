@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "check:services": "tsx src/scripts/check-services.ts"
+    "check:services": "tsx src/scripts/check-services.ts",
+    "seed": "tsx src/scripts/seed.ts"
   },
   "engines": {
     "node": ">=20"

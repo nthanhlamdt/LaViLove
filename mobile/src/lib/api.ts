@@ -124,3 +124,32 @@ export type Couple = {
 export type Me = { user: User; couple: Couple | null; partner: User | null };
 
 export type Anniversary = { id: string; title: string; date: string; repeatsYearly: boolean; createdBy: string };
+
+/* ---------- Câu hỏi mỗi ngày (giai đoạn 2) ---------- */
+
+export type DailyQuestion = {
+  id: string;
+  day: string; // YYYY-MM-DD theo giờ Việt Nam
+  question: { id: string; text: string; topic: string };
+  mine: { text: string; answeredAt: string } | null;
+  /** text chỉ có khi chính mình đã trả lời */
+  partner: { answered: boolean; text?: string; answeredAt?: string };
+  revealed: boolean;
+  canEdit: boolean;
+};
+
+export type DailyHistory = { items: DailyQuestion[]; nextBefore: string | null };
+
+/** Tên hiển thị của chủ đề câu hỏi */
+export const TOPIC_LABELS: Record<string, string> = {
+  'ky-niem': 'Kỷ niệm',
+  'tinh-yeu': 'Tình yêu',
+  'tuoi-tho': 'Tuổi thơ',
+  'uoc-mo': 'Ước mơ',
+  'tuong-lai': 'Tương lai',
+  'so-thich': 'Sở thích',
+  'ban-than': 'Bản thân',
+  'gia-dinh': 'Gia đình',
+  'vui-ve': 'Vui vẻ',
+  general: 'Câu hỏi',
+};

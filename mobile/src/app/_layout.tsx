@@ -78,6 +78,7 @@ function Navigator() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="couple-setup" />
           <Stack.Screen name="anniversaries" />
+          <Stack.Screen name="question-history" />
           <Stack.Screen name="settings" />
         </Stack.Protected>
       </Stack>
