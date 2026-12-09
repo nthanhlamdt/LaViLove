@@ -46,6 +46,15 @@ export function thumbnailUrl(publicId: string, size = 400) {
   return cloudinary.url(publicId, { width: size, height: size, crop: 'fill', quality: 'auto', fetch_format: 'auto' });
 }
 
+/** Thông tin thật của file đã tải lên: kích thước, dung lượng, độ dài video */
+export async function describeAsset(publicId: string, kind: 'image' | 'video') {
+  ensureConfigured();
+  const r = (await cloudinary.api.resource(publicId, { resource_type: kind })) as {
+    width?: number; height?: number; bytes?: number; duration?: number;
+  };
+  return { width: r.width, height: r.height, bytes: r.bytes, duration: r.duration };
+}
+
 /** Gọi thử Cloudinary để biết khoá có đúng không */
 export async function pingCloudinary() {
   ensureConfigured();

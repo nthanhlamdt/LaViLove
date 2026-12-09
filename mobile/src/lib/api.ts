@@ -207,4 +207,139 @@ export type HomeFeed = {
   messages: { unseenCount: number; latest: LoveMessage | null };
   letters: { waiting: number; readyToOpen: number };
   activities: Activity[];
+  onThisDay: OnThisDayItem[];
+};
+
+/* ---------- Thử thách & điểm (giai đoạn 3) ---------- */
+
+export type ChallengeCategory = 'care' | 'understanding' | 'creative' | 'date' | 'photo' | 'cooking' | 'explore';
+export type ChallengeStatus = 'in_progress' | 'pending_review' | 'completed' | 'rejected';
+
+export const CATEGORY_LABELS: Record<ChallengeCategory, { label: string; emoji: string }> = {
+  care: { label: 'Quan tâm', emoji: '🤗' },
+  understanding: { label: 'Thấu hiểu', emoji: '💭' },
+  creative: { label: 'Sáng tạo', emoji: '🎨' },
+  date: { label: 'Hẹn hò', emoji: '💑' },
+  photo: { label: 'Chụp ảnh', emoji: '📸' },
+  cooking: { label: 'Nấu ăn', emoji: '🍳' },
+  explore: { label: 'Khám phá', emoji: '🧭' },
+};
+
+export type CoupleChallenge = {
+  id: string;
+  day: string | null;
+  seriesId: string | null;
+  seriesStep: number | null;
+  status: ChallengeStatus;
+  challenge: { id: string; title: string; description: string; category: ChallengeCategory; points: number };
+  proof: { url: string; width: number | null; height: number | null } | null;
+  submittedBy: string | null;
+  submittedByMe: boolean;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  canSubmit: boolean;
+  canReview: boolean;
+};
+
+export type LevelInfo = { points: number; level: number; levelStart: number; nextLevelAt: number; progress: number };
+
+export type ChallengeToday = { today: CoupleChallenge; toReview: CoupleChallenge[]; level: LevelInfo };
+
+export type NewBadge = { key: string; title: string; emoji: string; description: string };
+
+export type ReviewResult = {
+  challenge: CoupleChallenge;
+  level: LevelInfo;
+  levelUp: number | null;
+  seriesBonus: number | null;
+  newBadges: NewBadge[];
+};
+
+export type SeriesSummary = {
+  id: string;
+  title: string;
+  description: string;
+  lengthDays: 7 | 30;
+  bonusPoints: number;
+  started: boolean;
+  startDay: string | null;
+  unlocked: number;
+  completed: number;
+};
+
+export type SeriesStep = CoupleChallenge | { seriesStep: number; locked: true; opensOn: string | null };
+
+export type SeriesDetail = {
+  series: Omit<SeriesSummary, 'unlocked' | 'completed'>;
+  steps: SeriesStep[];
+};
+
+export type BadgeItem = { key: string; title: string; description: string; emoji: string; unlockedAt: string | null };
+
+export type PointLogItem = { id: string; amount: number; reason: string; userId: string | null; createdAt: string };
+
+export const POINT_REASONS: Record<string, string> = {
+  daily_question: 'Trả lời câu hỏi hôm nay',
+  challenge: 'Hoàn thành thử thách',
+  series_bonus: 'Thưởng hoàn thành chuỗi',
+  game: 'Trò chơi',
+  garden: 'Vườn tình yêu',
+  gift: 'Hộp quà',
+  badge: 'Huy hiệu',
+};
+
+/* ---------- Kho kỷ niệm (giai đoạn 4) ---------- */
+
+export type MediaItem = {
+  id: string;
+  kind: 'image' | 'video';
+  url: string;
+  thumbUrl: string;
+  posterUrl: string | null;
+  width: number | null;
+  height: number | null;
+  durationSec: number | null;
+  caption: string | null;
+  takenAt: string;
+  origin: 'album' | 'challenge' | 'memory' | 'journal' | 'avatar';
+  uploadedBy: string;
+  mine: boolean;
+  likeCount: number;
+  likedByMe: boolean;
+  commentCount: number;
+  comments?: { id: string; userId: string; mine: boolean; text: string; createdAt: string }[];
+};
+
+export type Place = { name: string | null; lat: number | null; lng: number | null };
+
+export type MemoryItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  day: string;
+  createdBy: string;
+  mine: boolean;
+  media: MediaItem[];
+  place: Place | null;
+  createdAt: string;
+};
+
+export type OnThisDayItem = MemoryItem & { yearsAgo: number };
+
+export type TimelineItem =
+  | { type: 'memory'; at: string; memory: MemoryItem }
+  | { type: 'challenge'; at: string; challenge: { id: string; title: string; photo: MediaItem | null } }
+  | { type: 'letter'; at: string; letter: { id: string; title: string | null; fromMe: boolean } };
+
+export type JournalEntry = {
+  id: string;
+  title: string;
+  body: string;
+  truncated: boolean;
+  authorId: string;
+  mine: boolean;
+  media: MediaItem[];
+  createdAt: string;
+  updatedAt: string;
 };

@@ -7,6 +7,7 @@ import { Activity, Anniversary, Couple, Letter, Message, Mood } from '../models/
 import { todayKey } from '../utils/day.js';
 import { publicMood } from './mood.routes.js';
 import { publicMessage } from './message.routes.js';
+import { onThisDay } from './memory.routes.js';
 import { requireAuth, requireCouple } from '../middleware/auth.js';
 import { HttpError, parseBody } from '../utils/http.js';
 import { publicCouple } from '../utils/serialize.js';
@@ -84,13 +85,14 @@ coupleRoutes.delete('/anniversaries/:id', async (req, res) => {
 coupleRoutes.get('/home', async (req, res) => {
   const day = todayKey();
   const now = new Date();
-  const [myMood, partnerMood, unseen, letters, activities] = await Promise.all([
+  const [myMood, partnerMood, unseen, letters, activities, memoriesToday] = await Promise.all([
     Mood.findOne({ userId: req.userId, day }),
     Mood.findOne({ userId: req.partnerId, coupleId: req.coupleId, day, shared: true }),
     Message.find({ coupleId: req.coupleId, senderId: req.partnerId, seenAt: null, kind: { $in: ['love', 'good_morning', 'good_night'] } })
       .sort({ createdAt: -1 }),
     Letter.find({ coupleId: req.coupleId, authorId: req.partnerId, openedAt: null }).select('opensAt'),
     Activity.find({ coupleId: req.coupleId }).sort({ createdAt: -1 }).limit(10),
+    onThisDay(req.coupleId!, req.userId!),
   ]);
 
   res.json({
@@ -100,6 +102,8 @@ coupleRoutes.get('/home', async (req, res) => {
       waiting: letters.length,
       readyToOpen: letters.filter((l) => l.opensAt <= now).length,
     },
+    // Ngày này năm xưa (bước 4.6)
+    onThisDay: memoriesToday,
     activities: activities.map((a) => ({
       id: String(a._id),
       type: a.type,

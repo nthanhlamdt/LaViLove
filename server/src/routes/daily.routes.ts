@@ -14,6 +14,7 @@ import { requireAuth, requireCouple } from '../middleware/auth.js';
 import { HttpError, parseBody } from '../utils/http.js';
 import { todayKey } from '../utils/day.js';
 import { logActivity, notify } from '../services/activity.js';
+import { awardPoints, POINTS } from '../services/points.js';
 
 export const dailyRoutes = Router();
 dailyRoutes.use(requireAuth, requireCouple);
@@ -118,6 +119,8 @@ dailyRoutes.post('/today/answer', async (req, res) => {
       refId: dq._id,
       summary: 'đã trả lời câu hỏi hôm nay',
     });
+    // Trả lời câu hỏi hôm nay được cộng điểm (bước 3.3); lần sửa không cộng thêm
+    await awardPoints({ coupleId: req.coupleId!, userId: req.userId!, amount: POINTS.dailyAnswer, reason: 'daily_question', refId: dq._id });
     const data = { screen: 'today' };
     if (bothDone) notify(req.partnerId!, 'dailyQuestion', 'Câu hỏi hôm nay đã mở 💞', 'Cả hai đã trả lời. Vào xem câu trả lời của nhau nhé!', data);
     else notify(req.partnerId!, 'dailyQuestion', 'Người ấy đã trả lời 💌', 'Trả lời câu hỏi hôm nay để xem người ấy nói gì nhé!', data);
