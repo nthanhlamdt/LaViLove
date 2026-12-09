@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/nav';
 import * as Location from 'expo-location';
 import { Body, Button, Card, DateField, ErrorText, Header, Screen, TextField } from '@/components/ui';
 import { MapPicker } from '@/components/map/MapPicker';
@@ -134,7 +135,7 @@ export default function MemoryEdit() {
       };
       if (id) {
         await api(`/memories/${id}`, { method: 'PATCH', body: { ...body, removeMediaIds: removed } });
-        router.back();
+        goBack();
       } else {
         const r = await api<{ memory: MemoryItem }>('/memories', { body });
         router.replace({ pathname: '/memory', params: { id: r.memory.id } });

@@ -4,7 +4,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/nav';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Body, Button, Card, ErrorText, Header, IconButton, Screen, TextField } from '@/components/ui';
 import { Icon } from '@/components/Icon';
@@ -74,7 +75,7 @@ export default function MediaViewer() {
     if (!m || !(await confirmDelete(m.kind === 'video' ? 'Xoá video này?' : 'Xoá ảnh này?'))) return;
     try {
       await api(`/media/${m.id}`, { method: 'DELETE' });
-      router.back();
+      goBack();
     } catch (e) {
       setError(errorMessage(e));
     }

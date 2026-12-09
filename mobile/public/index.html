@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>LaViLove</title>
+    <meta name="description" content="Góc nhỏ của hai bạn: câu hỏi mỗi ngày, thử thách, kỷ niệm, trò chơi." />
+    <meta name="theme-color" content="#FFF5F8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1E1522" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="LaViLove" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <style id="expo-reset">
+      html, body { height: 100%; }
+      body {
+        overflow: hidden;
+        margin: 0;
+        background: #FFF5F8;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        -webkit-tap-highlight-color: transparent;
+        overscroll-behavior: none;
+        text-size-adjust: 100%;
+      }
+      @media (prefers-color-scheme: dark) { body { background: #1E1522; } }
+      #root { display: flex; height: 100%; flex: 1; }
+      /* Ẩn thanh cuộn cho giống app (vẫn cuộn được bằng chuột / ngón tay) */
+      * { scrollbar-width: none; }
+      *::-webkit-scrollbar { display: none; }
+      input, textarea { font-size: 16px; } /* iPhone không tự phóng to khi gõ */
+      /* Màn chờ trong lúc tải code lần đầu (React thay thế khi chạy) */
+      .boot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-family: system-ui, sans-serif; color: #D6336C; }
+      .boot-heart { font-size: 56px; animation: beat 1s ease-in-out infinite; }
+      .boot-name { font-weight: 800; font-size: 22px; letter-spacing: .3px; }
+      @keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+      @media (prefers-reduced-motion: reduce) { .boot-heart { animation: none; } }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Bạn cần bật JavaScript để dùng LaViLove.</noscript>
+    <div id="root"><div class="boot"><div class="boot-heart">💖</div><div class="boot-name">LaViLove</div></div></div>
+    <script>
+      if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+        window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+      }
+    </script>
+  </body>
+</html>

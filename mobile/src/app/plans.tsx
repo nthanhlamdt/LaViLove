@@ -36,7 +36,7 @@ export default function Plans() {
   const [tab, setTab] = useState<Tab>(params.tab ?? 'dates');
   return (
     <Screen>
-      <Header title="Kế hoạch" onBack={() => router.back()} />
+      <Header title="Kế hoạch" />
       <View style={s.tabs}>
         {TABS.map((t) => (
           <Pressable key={t.key} onPress={() => setTab(t.key)} style={[s.tab, tab === t.key && s.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }}>
@@ -433,7 +433,7 @@ const makeStyles = (c: Palette) =>
     link: { fontFamily: fonts.bodyBlack, fontSize: 13, color: c.lavender },
     check: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },
     addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-    input: { flex: 1, borderWidth: 2, borderColor: c.border, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontFamily: fonts.bodySemi, fontSize: 15, color: c.text, backgroundColor: c.surface },
+    input: { flex: 1, minWidth: 0, borderWidth: 2, borderColor: c.border, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontFamily: fonts.bodySemi, fontSize: 15, color: c.text, backgroundColor: c.surface },
     idea: { alignItems: 'center', gap: 8, paddingVertical: 24 },
     ideaTitle: { fontFamily: fonts.display, fontSize: 24, color: c.text, textAlign: 'center' },
     ideaDesc: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: c.text, textAlign: 'center' },

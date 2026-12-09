@@ -2,9 +2,10 @@
  * Vườn tình yêu (giai đoạn 7): mỗi người tưới cây mỗi ngày cho cây lớn dần,
  * mở quà mỗi ngày nhận vật phẩm trang trí, chạm vào vườn để đặt vật phẩm, gửi ôm / hôn.
  */
-import { useCallback, useState } from 'react';
-import { type GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Animated, type GestureResponderEvent, type HostInstance, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useFocusEffect } from 'expo-router';
 import { Body, Button, Card, ErrorText, Header, Screen } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { api, errorMessage } from '@/lib/api';
@@ -30,6 +31,8 @@ export default function GardenScreen() {
   const [g, setG] = useState<Garden | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [size, setSize] = useState({ w: 1, h: 1 });
+  const gardenRef = useRef<HostInstance>(null);
+  const bounce = useRef(new Animated.Value(1)).current;
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +50,8 @@ export default function GardenScreen() {
   const water = () => run('water', async () => {
     const r = await api<{ garden: Garden; growth: number; stageUp: { name: string; emoji: string } | null }>('/garden/water', { body: {} });
     setG(r.garden);
+    bounce.setValue(0.8);
+    Animated.spring(bounce, { toValue: 1, friction: 3, tension: 120, useNativeDriver: true }).start();
     setMsg(r.stageUp ? `Cây đã lớn thành ${r.stageUp.emoji} ${r.stageUp.name}!` : `Cây lớn thêm ${r.growth} 💧${r.growth > 10 ? ' (cả hai cùng tưới nên được thưởng)' : ''}`);
   });
 
@@ -62,9 +67,19 @@ export default function GardenScreen() {
   });
 
   const place = (e: GestureResponderEvent) => {
+    if (!selected || !gardenRef.current) return;
+    // Toạ độ chạm so với khung vườn (pageX/pageY có trên cả điện thoại lẫn web)
+    const { pageX, pageY } = e.nativeEvent;
+    gardenRef.current.measureInWindow((gx, gy, w, h) => {
+      const x = Math.min(Math.max((pageX - gx) / (w || 1), 0.05), 0.95);
+      const y = Math.min(Math.max((pageY - gy) / (h || 1), 0.05), 0.95);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      placeAt(x, y);
+    });
+  };
+
+  const placeAt = (x: number, y: number) => {
     if (!selected) return;
-    const x = Math.min(Math.max(e.nativeEvent.locationX / size.w, 0.05), 0.95);
-    const y = Math.min(Math.max(e.nativeEvent.locationY / size.h, 0.05), 0.95);
     void run('place', async () => {
       const r = await api<{ garden: Garden }>('/garden/place', { body: { itemKey: selected, x, y } });
       setG(r.garden);
@@ -80,7 +95,7 @@ export default function GardenScreen() {
   if (!g) {
     return (
       <Screen>
-        <Header title="Vườn tình yêu" onBack={() => router.back()} />
+        <Header title="Vườn tình yêu" />
         {error ? <ErrorText>{error}</ErrorText> : <Body muted>Đang tải...</Body>}
       </Screen>
     );
@@ -89,15 +104,33 @@ export default function GardenScreen() {
   const pct = g.tree.next ? (g.tree.growth - g.tree.growthNeeded) / (g.tree.next.growthNeeded - g.tree.growthNeeded) : 1;
   return (
     <Screen>
-      <Header title="Vườn tình yêu" onBack={() => router.back()} />
+      <Header title="Vườn tình yêu" />
 
       <Pressable
-        style={[s.garden, g.thirsty && { backgroundColor: colors.butter }]}
+        ref={gardenRef}
+        style={s.garden}
         onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         onPress={place}
         accessibilityLabel={selected ? 'Chạm để đặt vật phẩm' : 'Khu vườn'}
       >
-        <Text style={[s.tree, g.thirsty && { opacity: 0.55 }]}>{g.tree.emoji}</Text>
+        <Svg width={size.w} height={size.h} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Defs>
+            <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={g.thirsty ? colors.butter : colors.lilac} />
+              <Stop offset="1" stopColor={colors.blushSoft} />
+            </LinearGradient>
+            <LinearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={g.thirsty ? '#D9C79A' : '#A8E6C9'} />
+              <Stop offset="1" stopColor={g.thirsty ? '#C2AE7E' : '#7FD3AE'} />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width={size.w} height={size.h} fill="url(#sky)" />
+          <Circle cx={size.w * 0.84} cy={size.h * 0.18} r={26} fill="#FFE08A" opacity={0.9} />
+          <Ellipse cx={size.w * 0.2} cy={size.h * 0.2} rx={34} ry={12} fill="#FFFFFF" opacity={0.8} />
+          <Ellipse cx={size.w * 0.32} cy={size.h * 0.16} rx={24} ry={10} fill="#FFFFFF" opacity={0.8} />
+          <Ellipse cx={size.w * 0.5} cy={size.h * 1.08} rx={size.w * 0.8} ry={size.h * 0.42} fill="url(#hill)" />
+        </Svg>
+        <Animated.Text style={[s.tree, g.thirsty && { opacity: 0.6 }, { transform: [{ scale: bounce }] }]}>{g.tree.emoji}</Animated.Text>
         {g.placed.map((p) => (
           <Pressable key={p.id} onLongPress={() => unplace(p.id)} style={[s.placed, { left: p.x * size.w - 18, top: p.y * size.h - 18 }]} accessibilityLabel="Giữ để cất vật phẩm">
             <Text style={{ fontSize: 30 }}>{p.emoji}</Text>
@@ -145,7 +178,7 @@ export default function GardenScreen() {
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
-    garden: { height: 300, borderRadius: radius.lg, backgroundColor: c.mint, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 30 },
+    garden: { height: 300, borderRadius: radius.lg, backgroundColor: c.mint, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 34 },
     tree: { fontSize: 120 },
     placed: { position: 'absolute', width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     hintTop: { position: 'absolute', top: 8, fontFamily: fonts.bodyBold, fontSize: 12, color: c.text },

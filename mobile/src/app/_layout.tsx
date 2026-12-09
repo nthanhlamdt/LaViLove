@@ -8,6 +8,7 @@ import { Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraB
 import { SessionProvider, useSession } from '@/lib/session';
 import { usePushNotifications } from '@/lib/push';
 import { HugOverlay } from '@/components/HugOverlay';
+import { WebFrame } from '@/components/WebFrame';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 
 // Giữ màn hình chờ cho tới khi tải xong font và thông tin đăng nhập
@@ -36,7 +37,9 @@ function ThemedApp() {
   const { me } = useSession();
   return (
     <ThemeProvider preference={me?.user.settings?.theme ?? 'system'} pack={me?.user.settings?.colorPack}>
-      <Navigator />
+      <WebFrame>
+        <Navigator />
+      </WebFrame>
     </ThemeProvider>
   );
 }

@@ -182,7 +182,7 @@ export function DateField({ label, value, onChange, error }: {
       keyboardType="number-pad"
       maxLength={max}
       accessibilityLabel={`${label}: ${placeholder}`}
-      style={[s.input, { flex, textAlign: 'center' }, !!error && { borderColor: colors.danger }]}
+      style={[s.input, { flex, minWidth: 0, textAlign: 'center' }, !!error && { borderColor: colors.danger }]}
     />
   );
 

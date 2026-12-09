@@ -41,7 +41,7 @@ export default function Forgot() {
 
   return (
     <Screen>
-      <Header onBack={() => router.back()} />
+      <Header />
       <Title>Quên mật khẩu</Title>
       {!sent ? (
         <>

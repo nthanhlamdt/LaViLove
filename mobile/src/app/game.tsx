@@ -5,11 +5,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/nav';
 import { Body, Button, Card, ErrorText, Header, Screen, TextField } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { api, errorMessage, type Game, type GameItem } from '@/lib/api';
 import { resultLine } from '@/lib/games';
+import Svg, { Path } from 'react-native-svg';
 import { fonts, radius, type Palette } from '@/theme/colors';
 import { useStyles, useTheme } from '@/theme/theme';
 
@@ -22,33 +24,58 @@ function promptOf(item: GameItem, myName: string, partnerName: string) {
 
 function Wheel({ labels, index, onDone }: { labels: string[]; index: number; onDone: () => void }) {
   const s = useStyles(makeStyles);
+  const { colors } = useTheme();
   const spin = useRef(new Animated.Value(0)).current;
-  const [spun, setSpun] = useState(false);
+  const pop = useRef(new Animated.Value(0)).current;
+  const [phase, setPhase] = useState<'idle' | 'spinning' | 'landed'>('idle');
   const n = labels.length || 1;
-  // Quay vài vòng rồi dừng ở ô kết quả (ô đầu ở đỉnh)
+  const step = 360 / n;
+  // Quay 5 vòng rồi dừng sao cho giữa ô kết quả nằm dưới mũi tên (ở đỉnh)
   const target = 5 + (n - index) / n;
   const rotate = spin.interpolate({ inputRange: [0, 6], outputRange: ['0deg', '2160deg'] });
+  const r = WHEEL / 2;
 
-  const go = () => {
-    setSpun(true);
-    Animated.timing(spin, { toValue: target, duration: 3200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(onDone);
+  const wedge = (i: number) => {
+    const a0 = ((i - 0.5) * step - 90) * (Math.PI / 180);
+    const a1 = ((i + 0.5) * step - 90) * (Math.PI / 180);
+    const large = step > 180 ? 1 : 0;
+    return `M${r},${r} L${r + r * Math.cos(a0)},${r + r * Math.sin(a0)} A${r},${r} 0 ${large} 1 ${r + r * Math.cos(a1)},${r + r * Math.sin(a1)} Z`;
   };
 
+  const go = () => {
+    setPhase('spinning');
+    Animated.timing(spin, { toValue: target, duration: 3400, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
+      setPhase('landed');
+      Animated.spring(pop, { toValue: 1, friction: 5, useNativeDriver: true }).start();
+      setTimeout(onDone, 1800);
+    });
+  };
+
+  const fills = [colors.blush, colors.lilac, colors.butter, colors.mint];
   return (
     <View style={{ alignItems: 'center', gap: 14 }}>
-      <Text style={{ fontSize: 26 }}>🔻</Text>
+      <Text style={{ fontSize: 28, marginBottom: -18, zIndex: 2 }}>🔻</Text>
       <Animated.View style={[s.wheel, { transform: [{ rotate }] }]}>
-        {labels.map((l, i) => {
-          const angle = (360 / n) * i;
-          return (
-            <View key={i} style={[s.slice, { transform: [{ rotate: `${angle}deg` }] }]}>
-              <Text style={s.sliceText} numberOfLines={1}>{l.length > 14 ? `${l.slice(0, 13)}…` : l}</Text>
-            </View>
-          );
-        })}
+        <Svg width={WHEEL} height={WHEEL} style={StyleSheet.absoluteFill}>
+          {labels.map((_, i) => (
+            <Path key={i} d={wedge(i)} fill={fills[i === n - 1 && n % 4 === 1 ? 2 : i % 4]} stroke={colors.surface} strokeWidth={2} />
+          ))}
+        </Svg>
+        {labels.map((l, i) => (
+          <View key={i} style={[s.slice, { transform: [{ rotate: `${step * i}deg` }] }]}>
+            <Text style={s.sliceText} numberOfLines={2}>{l.length > 22 ? `${l.slice(0, 21)}…` : l}</Text>
+          </View>
+        ))}
         <View style={s.hub}><Text style={{ fontSize: 26 }}>💖</Text></View>
       </Animated.View>
-      {!spun ? <Button title="🎡 Quay!" onPress={go} /> : null}
+      {phase === 'idle' ? <Button title="🎡 Quay!" onPress={go} /> : null}
+      {phase === 'spinning' ? <Text style={s.qNum}>Đang quay...</Text> : null}
+      {phase === 'landed' ? (
+        <Animated.View style={[s.landed, { transform: [{ scale: pop }] }]}>
+          <Text style={s.qNum}>🎯 Trúng rồi!</Text>
+          <Text style={s.q}>{labels[index]}</Text>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -80,6 +107,14 @@ export default function GameScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   useEffect(() => { if (game?.wheel && game.myDone) setWheelDone(true); }, [game]);
 
+  // Đang chờ người ấy: tự xem lại mỗi 5 giây để hiện kết quả ngay khi người ấy chơi xong
+  const waitingForPartner = game?.status === 'waiting' && game.myDone;
+  useEffect(() => {
+    if (!waitingForPartner) return;
+    const t = setInterval(() => { void load(); }, 5000);
+    return () => clearInterval(t);
+  }, [waitingForPartner, load]);
+
   const setAnswer = (i: number, a: Answer) => setAnswers((prev) => prev.map((x, j) => (j === i ? a : x)));
 
   const submit = async () => {
@@ -102,7 +137,7 @@ export default function GameScreen() {
     if (!game) return;
     try {
       await api(`/games/${game.id}`, { method: 'DELETE' });
-      router.back();
+      goBack();
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -111,13 +146,13 @@ export default function GameScreen() {
   if (!game) {
     return (
       <Screen>
-        <Header title="Trò chơi" onBack={() => router.back()} />
+        <Header title="Trò chơi" />
         {error ? <ErrorText>{error}</ErrorText> : <Body muted>Đang tải...</Body>}
       </Screen>
     );
   }
 
-  const header = <Header title={`${game.emoji} ${game.title}`} onBack={() => router.back()} />;
+  const header = <Header title={`${game.emoji} ${game.title}`} />;
 
   /* ---------- Đã xong: kết quả ---------- */
   if (game.status === 'finished') {
@@ -138,7 +173,7 @@ export default function GameScreen() {
             {it.correct != null && it.options ? <Text style={s.correct}>Đáp án đúng: {it.options[it.correct]}</Text> : null}
           </Card>
         ))}
-        <Button title="Chơi ván khác" variant="secondary" onPress={() => router.back()} />
+        <Button title="Chơi ván khác" variant="secondary" onPress={() => goBack()} />
       </Screen>
     );
   }
@@ -163,7 +198,7 @@ export default function GameScreen() {
     return (
       <Screen>
         {header}
-        <Body muted style={{ textAlign: 'center' }}>Quay để xem hai bạn sẽ làm gì nhé!</Body>
+        <Body muted style={{ textAlign: 'center' }}>Quay để chọn câu hỏi cho hai bạn nhé!</Body>
         <Wheel labels={game.wheel.labels} index={game.wheel.index} onDone={() => setWheelDone(true)} />
       </Screen>
     );
@@ -200,7 +235,7 @@ export default function GameScreen() {
           </View>
         ) : (
           <TextField
-            label={game.mode === 'open' ? 'Bạn sẽ làm gì?' : 'Câu trả lời của bạn'}
+            label={game.type === 'situation' ? 'Bạn sẽ làm gì?' : 'Câu trả lời của bạn'}
             value={typeof answers[step] === 'string' ? (answers[step] as string) : ''}
             onChangeText={(t) => setAnswer(step, t)}
             multiline
@@ -251,8 +286,9 @@ const makeStyles = (c: Palette) =>
     answerRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
     answerLabel: { width: 80, fontFamily: fonts.bodyBlack, fontSize: 13, color: c.textMuted },
     answerText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: c.text },
-    wheel: { width: WHEEL, height: WHEEL, borderRadius: WHEEL / 2, backgroundColor: c.blushSoft, borderWidth: 4, borderColor: c.primary, alignItems: 'center', justifyContent: 'center' },
-    slice: { position: 'absolute', width: WHEEL, height: WHEEL, alignItems: 'center', paddingTop: 14 },
-    sliceText: { fontFamily: fonts.bodyBlack, fontSize: 11, color: c.text, maxWidth: 90, textAlign: 'center' },
+    wheel: { width: WHEEL, height: WHEEL, borderRadius: WHEEL / 2, backgroundColor: c.blushSoft, borderWidth: 5, borderColor: c.primary, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    slice: { position: 'absolute', width: WHEEL, height: WHEEL, alignItems: 'center', paddingTop: 16 },
+    sliceText: { fontFamily: fonts.bodyBlack, fontSize: 11, lineHeight: 14, color: c.text, width: 84, textAlign: 'center' },
+    landed: { alignItems: 'center', gap: 4, paddingHorizontal: 16 },
     hub: { width: 64, height: 64, borderRadius: 32, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: c.primary },
   });

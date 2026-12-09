@@ -1,7 +1,8 @@
 /** Thiết lập cặp đôi (bước 1.5): ngày bắt đầu yêu, ảnh đôi, tên gọi của cặp */
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+
+import { goBack } from '@/lib/nav';
 import { Body, Button, DateField, ErrorText, Header, Screen, TextField } from '@/components/ui';
 import { Bong, May } from '@/components/Mascots';
 import { Icon } from '@/components/Icon';
@@ -41,7 +42,7 @@ export default function CoupleSetup() {
     try {
       await api('/couple', { method: 'PATCH', body: { startDate, nickname: nickname.trim() || null, coverPhotoUrl: cover } });
       await refresh();
-      router.back();
+      goBack();
     } catch (e) {
       setError(errorMessage(e));
     } finally {

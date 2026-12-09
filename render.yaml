@@ -43,3 +43,36 @@ services:
         sync: false
       - key: RESEND_API_KEY
         sync: false
+
+  # Bản web của app (trang tĩnh, miễn phí, không bị "ngủ")
+  - type: web
+    name: lavilove-web
+    runtime: static
+    rootDir: mobile
+    buildCommand: npm ci && npx expo export --platform web
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: EXPO_PUBLIC_API_URL
+        value: https://lavilove-server.onrender.com
+    routes:
+      # Mọi đường dẫn (ví dụ /garden) đều mở app, app tự chuyển tới đúng màn
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # Code có mã băm trong tên: lưu lâu trên máy cho mở nhanh
+      - path: /_expo/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache

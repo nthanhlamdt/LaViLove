@@ -2,6 +2,7 @@
 import { useCallback, useState } from 'react';
 import { Linking, StyleSheet, Text } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { goBack } from '@/lib/nav';
 import { Body, Button, Card, ErrorText, Header, IconButton, Screen } from '@/components/ui';
 import { MediaGrid } from '@/components/MediaGrid';
 import { PlacesMap } from '@/components/map/PlacesMap';
@@ -35,7 +36,7 @@ export default function MemoryDetail() {
     if (!m || !(await confirmDelete(`Xoá khoảnh khắc "${m.title}"? Ảnh vẫn giữ trong album.`))) return;
     try {
       await api(`/memories/${m.id}`, { method: 'DELETE' });
-      router.back();
+      goBack();
     } catch (e) {
       setError(errorMessage(e));
     }

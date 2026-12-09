@@ -4,7 +4,7 @@
  */
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Body, Button, Card, ErrorText, Header, Screen, TextField } from '@/components/ui';
 import { api, CATEGORY_LABELS, errorMessage, type ChallengeCategory } from '@/lib/api';
 import { fonts, radius, type Palette } from '@/theme/colors';
@@ -50,7 +50,7 @@ export default function AiScreen() {
 
   return (
     <Screen>
-      <Header title="Trợ lý AI ✨" onBack={() => router.back()} />
+      <Header title="Trợ lý AI ✨" />
       {usage ? <Body muted>Hôm nay hai bạn đã dùng {usage.used}/{usage.limit} lượt gợi ý.</Body> : null}
       <ErrorText>{error}</ErrorText>
 

@@ -190,12 +190,14 @@ export default function Memories() {
         {tab === 'album' ? (
           <>
             <View style={s.row}>
-              <Button title="📱 Từ điện thoại" style={{ flex: 1 }} loading={uploading === 'library'} disabled={!!uploading} onPress={() => importMany('library')} />
+              <Button title={Platform.OS === 'web' ? '🖼️ Tải ảnh/video lên' : '📱 Từ điện thoại'} style={{ flex: 1 }} loading={uploading === 'library'} disabled={!!uploading} onPress={() => importMany('library')} />
               {Platform.OS !== 'web' ? (
                 <Button title="📷" variant="lavender" style={{ width: 64, paddingHorizontal: 0 }} loading={uploading === 'camera'} disabled={!!uploading} onPress={shoot} />
               ) : null}
             </View>
-            <Button title="☁️ Từ Google Drive / Tệp" variant="secondary" loading={uploading === 'files'} disabled={!!uploading} onPress={() => importMany('files')} />
+            {Platform.OS !== 'web' ? (
+              <Button title="☁️ Từ Google Drive / Tệp" variant="secondary" loading={uploading === 'files'} disabled={!!uploading} onPress={() => importMany('files')} />
+            ) : null}
             {progress ? <Text style={s.progress}>{progress}</Text> : null}
             {notice ? <Card style={s.notice}><Text style={s.noticeText}>✨ {notice}</Text></Card> : null}
             <Body muted style={{ fontSize: 13 }}>Chọn nhiều ảnh một lúc: app tự đọc ngày chụp và nơi chụp trong ảnh để xếp đúng chỗ. Video tối đa 60 giây.</Body>
