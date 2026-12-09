@@ -12,6 +12,7 @@ import { dailyRoutes } from './routes/daily.routes.js';
 import { moodRoutes } from './routes/mood.routes.js';
 import { messageRoutes } from './routes/message.routes.js';
 import { letterRoutes } from './routes/letter.routes.js';
+import { challengeRoutes } from './routes/challenge.routes.js';
 
 export function createApp() {
   const app = express();
@@ -40,6 +41,7 @@ export function createApp() {
   app.use('/moods', moodRoutes);
   app.use('/messages', messageRoutes);
   app.use('/letters', letterRoutes);
+  app.use('/challenges', challengeRoutes);
 
   app.use((_req, res) => res.status(404).json({ error: 'Không tìm thấy đường dẫn này' }));
   app.use(errorHandler);

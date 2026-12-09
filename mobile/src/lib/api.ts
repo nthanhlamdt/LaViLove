@@ -208,3 +208,82 @@ export type HomeFeed = {
   letters: { waiting: number; readyToOpen: number };
   activities: Activity[];
 };
+
+/* ---------- Thử thách & điểm (giai đoạn 3) ---------- */
+
+export type ChallengeCategory = 'care' | 'understanding' | 'creative' | 'date' | 'photo' | 'cooking' | 'explore';
+export type ChallengeStatus = 'in_progress' | 'pending_review' | 'completed' | 'rejected';
+
+export const CATEGORY_LABELS: Record<ChallengeCategory, { label: string; emoji: string }> = {
+  care: { label: 'Quan tâm', emoji: '🤗' },
+  understanding: { label: 'Thấu hiểu', emoji: '💭' },
+  creative: { label: 'Sáng tạo', emoji: '🎨' },
+  date: { label: 'Hẹn hò', emoji: '💑' },
+  photo: { label: 'Chụp ảnh', emoji: '📸' },
+  cooking: { label: 'Nấu ăn', emoji: '🍳' },
+  explore: { label: 'Khám phá', emoji: '🧭' },
+};
+
+export type CoupleChallenge = {
+  id: string;
+  day: string | null;
+  seriesId: string | null;
+  seriesStep: number | null;
+  status: ChallengeStatus;
+  challenge: { id: string; title: string; description: string; category: ChallengeCategory; points: number };
+  proof: { url: string; width: number | null; height: number | null } | null;
+  submittedBy: string | null;
+  submittedByMe: boolean;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  canSubmit: boolean;
+  canReview: boolean;
+};
+
+export type LevelInfo = { points: number; level: number; levelStart: number; nextLevelAt: number; progress: number };
+
+export type ChallengeToday = { today: CoupleChallenge; toReview: CoupleChallenge[]; level: LevelInfo };
+
+export type NewBadge = { key: string; title: string; emoji: string; description: string };
+
+export type ReviewResult = {
+  challenge: CoupleChallenge;
+  level: LevelInfo;
+  levelUp: number | null;
+  seriesBonus: number | null;
+  newBadges: NewBadge[];
+};
+
+export type SeriesSummary = {
+  id: string;
+  title: string;
+  description: string;
+  lengthDays: 7 | 30;
+  bonusPoints: number;
+  started: boolean;
+  startDay: string | null;
+  unlocked: number;
+  completed: number;
+};
+
+export type SeriesStep = CoupleChallenge | { seriesStep: number; locked: true; opensOn: string | null };
+
+export type SeriesDetail = {
+  series: Omit<SeriesSummary, 'unlocked' | 'completed'>;
+  steps: SeriesStep[];
+};
+
+export type BadgeItem = { key: string; title: string; description: string; emoji: string; unlockedAt: string | null };
+
+export type PointLogItem = { id: string; amount: number; reason: string; userId: string | null; createdAt: string };
+
+export const POINT_REASONS: Record<string, string> = {
+  daily_question: 'Trả lời câu hỏi hôm nay',
+  challenge: 'Hoàn thành thử thách',
+  series_bonus: 'Thưởng hoàn thành chuỗi',
+  game: 'Trò chơi',
+  garden: 'Vườn tình yêu',
+  gift: 'Hộp quà',
+  badge: 'Huy hiệu',
+};

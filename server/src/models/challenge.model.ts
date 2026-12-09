@@ -55,6 +55,8 @@ const coupleChallengeSchema = new Schema(
   { timestamps: true },
 );
 coupleChallengeSchema.index({ coupleId: 1, status: 1 });
+// Mỗi ngày chỉ một thử thách hằng ngày, mỗi bước chuỗi chỉ một bản (thử thách hằng ngày có seriesId = null)
+coupleChallengeSchema.index({ coupleId: 1, day: 1, seriesId: 1, seriesStep: 1 }, { unique: true });
 
 export const CoupleChallenge = model('CoupleChallenge', coupleChallengeSchema);
 
@@ -83,6 +85,7 @@ const badgeSchema = new Schema({
   title: { type: String, required: true },
   description: String,
   iconUrl: String,
+  emoji: String, // biểu tượng hiển thị trên app
   // Điều kiện mở, ví dụ { type: 'challenges_completed', count: 1 }
   condition: { type: { type: String, required: true }, count: { type: Number, default: 1 } },
 });
@@ -94,6 +97,7 @@ const coupleBadgeSchema = new Schema({
   coupleId: { type: Schema.Types.ObjectId, ref: 'Couple', required: true },
   badgeKey: { type: String, required: true },
   unlockedAt: { type: Date, default: Date.now },
+  seenBy: [{ type: Schema.Types.ObjectId, ref: 'User' }], // ai đã xem hiệu ứng mở huy hiệu
 });
 coupleBadgeSchema.index({ coupleId: 1, badgeKey: 1 }, { unique: true });
 

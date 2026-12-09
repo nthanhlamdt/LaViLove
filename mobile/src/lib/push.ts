@@ -77,6 +77,8 @@ function openFromNotification(response: Notifications.NotificationResponse | nul
   if (screen === 'today') router.navigate('/today');
   else if (screen === 'messages') router.push('/messages');
   else if (screen === 'letters') router.push('/letters');
+  else if (screen === 'challenges') router.navigate('/challenges');
+  else if (screen === 'badges') router.push('/badges');
 }
 
 /** Gắn vào app khi đã ghép đôi: đăng ký thông báo và nghe sự kiện bấm vào thông báo */

@@ -86,6 +86,9 @@ function Navigator() {
           <Stack.Screen name="mood" />
           <Stack.Screen name="messages" />
           <Stack.Screen name="letters" />
+          <Stack.Screen name="challenge-series" />
+          <Stack.Screen name="points" />
+          <Stack.Screen name="badges" />
           <Stack.Screen name="settings" />
         </Stack.Protected>
       </Stack>
