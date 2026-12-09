@@ -3,9 +3,15 @@ import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { radius } from '@/theme/colors';
+import { hasNativeMaps } from './hasMaps';
+import { MapPicker as Fallback } from './MapPickerSimple';
 import { VIETNAM_CENTER, type LatLng } from './types';
 
-export function MapPicker({ value, onChange }: { value: LatLng | null; onChange: (v: LatLng) => void }) {
+export function MapPicker(props: Parameters<typeof Fallback>[0]) {
+  return hasNativeMaps ? <NativeMap {...props} /> : <Fallback {...props} />;
+}
+
+function NativeMap({ value, onChange }: { value: LatLng | null; onChange: (v: LatLng) => void }) {
   const ref = useRef<MapView>(null);
 
   useEffect(() => {

@@ -3,9 +3,15 @@ import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { radius } from '@/theme/colors';
+import { hasNativeMaps } from './hasMaps';
+import { PlacesMap as Fallback } from './PlacesMapList';
 import { VIETNAM_CENTER, type MapPin } from './types';
 
-export function PlacesMap({ pins, onPressPin, height = 420 }: { pins: MapPin[]; onPressPin?: (id: string) => void; height?: number }) {
+export function PlacesMap(props: Parameters<typeof Fallback>[0]) {
+  return hasNativeMaps ? <NativeMap {...props} /> : <Fallback {...props} />;
+}
+
+function NativeMap({ pins, onPressPin, height = 420 }: { pins: MapPin[]; onPressPin?: (id: string) => void; height?: number }) {
   const ref = useRef<MapView>(null);
 
   // Thu phóng để thấy hết các ghim
