@@ -55,6 +55,14 @@
           "savePhotosPermission": "LaViLove lưu ảnh kỷ niệm vào thư viện ảnh của bạn.",
           "isAccessMediaLocationEnabled": true
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class androidx.work.** { *; }\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.room.** { *; }\n-dontwarn androidx.room.**"
+          }
+        }
       ]
     ],
     "scheme": "love",
